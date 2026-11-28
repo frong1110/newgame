@@ -6,6 +6,8 @@
     { "id": "pull", "name": "당기기", "key": "C", "desc": "사슬을 던져 적을 앞으로 끌어온다. 요요 투척이 있으면 앞 + C 로 던졌다 되감고, ↑ + C 는 띄우기." },
     { "id": "dash", "name": "대시", "key": "Shift", "desc": "짧게 돌진한다(무적). 사슬 대시 스킬이 있으면 사슬을 걸어 날아간다." }
   ],
+  "chestRewards": { "first": "branch", "weights": { "augment": 4, "branch": 1 }, "branchCap": 2 },
+  "branchPick": { "continueChance": [0.7, 0.8, 0.9], "moveWeight": 0.5 },
   "stageIntroTime": 2.2,
   "stageMenu": [
     { "id": "stage1", "name": "버려진 감옥", "sub": "1스테이지" },

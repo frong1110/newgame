@@ -30,10 +30,10 @@ function wrapText(ctx, str, cx, y, maxWidth, lineHeight, opts) {
   lines.forEach((l, i) => text(ctx, l, cx, y + i * lineHeight, { ...opts, align: 'center' }));
 }
 
-export function drawChoicePanel(ctx, choices, selected, skillTree, room) {
+export function drawChoicePanel(ctx, choices, selected, skillTree, room, heading = { title: `방 ${room} 클리어!`, sub: '스킬을 하나 고르세요' }) {
   dim(ctx);
-  text(ctx, `방 ${room} 클리어!`, W / 2, 110, { size: 30, bold: true, align: 'center' });
-  text(ctx, '스킬을 하나 고르세요', W / 2, 145, { size: 18, color: '#cfd8e3', align: 'center' });
+  text(ctx, heading.title, W / 2, 110, { size: 30, bold: true, align: 'center' });
+  text(ctx, heading.sub, W / 2, 145, { size: 18, color: '#cfd8e3', align: 'center' });
 
   const cw = 230, ch = 190, gap = 30;
   const total = choices.length * cw + (choices.length - 1) * gap;
@@ -47,7 +47,7 @@ export function drawChoicePanel(ctx, choices, selected, skillTree, room) {
     ctx.lineWidth = sel ? 3 : 1;
     ctx.strokeRect(x + 0.5, y + 0.5, cw - 1, ch - 1);
     text(ctx, `${i + 1}`, x + 14, y + 28, { size: 16, color: '#8fa3bb', bold: true });
-    text(ctx, skillTree.trees[s.tree].name, x + cw - 14, y + 28, { size: 13, color: '#78d6ff', align: 'right' });
+    text(ctx, s.branchLabel ? `${s.branchLabel} ${s.tierLabel}단계` : skillTree.trees[s.tree].name, x + cw - 14, y + 28, { size: 13, color: '#78d6ff', align: 'right' });
     text(ctx, s.name, x + cw / 2, y + 82, { size: 22, bold: true, align: 'center', color: sel ? '#ffcc4d' : '#fff' });
     wrapText(ctx, s.description, x + cw / 2, y + 112, cw - 28, 19, { size: 14, color: '#cfd8e3' });
     if (s.requires.length) {
