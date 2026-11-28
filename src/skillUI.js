@@ -87,12 +87,15 @@ export function drawChoicePanel(ctx, choices, selected, skillTree, room, heading
     text(ctx, s.cornerLabel ?? (s.branchLabel ? `${s.branchLabel} ${s.tierLabel}단계` : skillTree.trees[s.tree].name), x + cw - 14, y + 28, { size: 13, color: s.cornerColor ?? '#78d6ff', align: 'right' });
     text(ctx, s.name, x + cw / 2, y + 82, { size: 22, bold: true, align: 'center', color: sel ? '#ffcc4d' : '#fff' });
     wrapText(ctx, s.description, x + cw / 2, y + 112, cw - 28, 19, { size: 14, color: '#cfd8e3' });
-    if (s.tag) { // 증강: 카드 아래에 #태그 (마우스를 올리면 공명 효과)
-      if (isTag(s.tag)) {
-        const r = drawTagChip(ctx, s.tag, x + cw / 2, y + 172, { size: 14, align: 'center' });
+    if (s.tag) { // 증강: 카드 아래에 #태그 (조합 증강은 둘 다, 마우스를 올리면 공명 효과)
+      const names = s.tags?.length ? s.tags : [s.tag];
+      names.forEach((nm, k) => {
+        const tx = x + cw / 2 + (k - (names.length - 1) / 2) * 76;
+        if (!isTag(nm)) return text(ctx, nm, tx, y + 172, { size: 13, color: '#8fa3bb', align: 'center' });
+        const r = drawTagChip(ctx, nm, tx, y + 172, { size: 14, align: 'center' });
         const m0 = mouse && { x: base.x + cw / 2 + (mouse.x - cx) / f, y: base.y + ch / 2 + (mouse.y - base.y - ch / 2) / f }; // 카드 확대 전 좌표로 되돌림
-        if (inRect({ x: x + cw / 2 - 40, y: r.y, w: 80, h: r.h }, m0, 4)) tip = s.tag;
-      } else text(ctx, `${s.tag}`, x + cw / 2, y + 172, { size: 13, color: '#8fa3bb', align: 'center' });
+        if (inRect({ x: tx - 36, y: r.y, w: 72, h: r.h }, m0, 2)) tip = nm;
+      });
     }
     if (s.requires.length) {
       const req = s.requires.map((r) => skillTree.byId[r].name).join(', ');

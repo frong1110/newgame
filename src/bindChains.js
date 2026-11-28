@@ -37,7 +37,7 @@ export function installBindHooks(player, enemies, effects) {
 }
 
 // 감기: 새로 묶을 때 동시에 묶을 수 있는 수(bindMaxTargets)를 넘으면 남은 시간이 가장 짧은(가장 오래된) 적부터 풀린다
-export function bindWithCap(player, enemies, target, time, chainTime = time) {
+export function bindWithCap(player, enemies, target, time, chainTime = time, viaChain = false) {
   const bound = enemies.filter((e) => e !== target && e.alive && e.chainTimer > 0);
   const cap = player.stats.chainWeapon.bindMaxTargets + bindCapBonus(player); // 구속 태그: 상한 증가
   while (bound.length >= cap) {
@@ -47,6 +47,14 @@ export function bindWithCap(player, enemies, target, time, chainTime = time) {
   }
   const bonus = bindTimeBonus(player); // 구속 태그 3개: 속박 +0.5초
   target.bind(time + bonus, 'player', chainTime + bonus);
+  // 연쇄 속박: 속박할 때 확률로 가장 가까운 인접한 적도 속박 (연쇄로 번지지는 않음)
+  if (!viaChain && player.stats.chainBind > 0 && Math.random() < TAGS.aug.chainBindChance) {
+    const [tx, ty] = center(target);
+    const near = enemies
+      .filter((o) => o !== target && o.alive && o.chainTimer <= 0 && Math.hypot(center(o)[0] - tx, center(o)[1] - ty) <= TAGS.aug.chainBindRange)
+      .sort((a, b) => Math.hypot(center(a)[0] - tx, center(a)[1] - ty) - Math.hypot(center(b)[0] - tx, center(b)[1] - ty))[0];
+    if (near) bindWithCap(player, enemies, near, time, chainTime, true);
+  }
 }
 
 // 감기: 캐릭터와 이어진 사슬이 bindTetherRange 보다 멀어지면 끊어져 속박이 풀린다

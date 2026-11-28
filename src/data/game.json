@@ -26,7 +26,6 @@
     {"label": "속박된 적 추가 피해", "path": "bindDamageBonus", "fmt": "pct", "hideZero": true},
     {"label": "속박 시간 보너스", "path": "bindTimeBonus", "fmt": "sec", "hideZero": true},
     {"label": "번개 효과 피해", "path": "lightningDamageBonus", "fmt": "pct", "hideZero": true},
-    {"label": "번개 연쇄 대상 추가", "path": "lightningChainBonus", "fmt": "num", "hideZero": true},
     {"label": "번개 연쇄 거리", "path": "lightningRangeBonus", "fmt": "pct", "hideZero": true},
     {"label": "스턴 적 치명타 확률", "path": "staticCrit", "fmt": "pct", "hideZero": true},
     {"label": "화상 지속 시간 보너스", "path": "burnDurationBonus", "fmt": "sec", "hideZero": true},

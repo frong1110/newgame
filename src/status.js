@@ -4,7 +4,7 @@
 import { TAGS } from './data/index.js';
 
 export const Status = {
-  hooks: { onBurnEnd: null, slowBonus: null }, // onBurnEnd(enemy, burn) — 화상이 끝나는 순간 / slowBonus() — 한기 증강: 둔화 강도 추가
+  hooks: { onBurnEnd: null, slowBonus: null, baseSlow: null }, // onBurnEnd(enemy, burn) — 화상이 끝나는 순간 / slowBonus() — 한기 증강: 둔화 강도 추가
 };
 
 export function newStatus() {
@@ -58,8 +58,9 @@ export function updateStatus(e, dt) {
 // 이동 속도 배율 (둔화)
 export function speedMul(e) {
   const s = e.status;
-  if (s.slowStacks <= 0) return 1;
-  return Math.max(TAGS.ice.slowMinSpeedMul, TAGS.ice.slowSpeedMul - (Status.hooks.slowBonus?.() ?? 0));
+  const base = 1 - (Status.hooks.baseSlow?.() ?? 0); // 한겨울: 모든 적 상시 둔화
+  if (s.slowStacks <= 0) return base;
+  return Math.max(TAGS.ice.slowMinSpeedMul, TAGS.ice.slowSpeedMul - (Status.hooks.slowBonus?.() ?? 0)) * base;
 }
 
 export function isFrozen(e) {
