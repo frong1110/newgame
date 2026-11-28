@@ -69,6 +69,7 @@ export class Player {
     this.releaseCharge = null; // 이번 휘두르기가 방출 타라면 그때의 차지량 (아니면 null)
     this.releaseMax = false;
     this.execBuffTimer = 0; // 처형 태그 3단계: 다음 공격 강화 남은 시간
+    this.thirstTimer = 0; // 갈증 증강: 처형 후 공격 속도 증가 남은 시간
     this.execBuffSwing = -1; // 강화가 적용 중인 휘두르기 id
     this.storeCharges = 0; // 쳐내기 축적 충전 수 (쳐낸 투사체 + 적 접촉). 방출 피해에 반영
     this.releaseStore = 0;
@@ -273,8 +274,12 @@ export class Player {
 
   // 적을 처치했을 때 (Enemy.die 가 부른다): 흡혈 증강 — 일반 몬스터 처치 시 healChance 확률로 체력 healOnKill 회복,
   // 방(맵)마다 최대 healRoomCap 번, 졸개·소환물(enemy.stats.minion)은 제외 (설계안 '흡혈')
-  onKill(enemy) {
+  onKill(enemy, wasBound = false) {
     const s = this.stats;
+    if (wasBound && s.captorCut > 0) { // 포획자: 묶인 적 처치 시 당기기·대시 재사용 대기 감소
+      this.specialCooldownTimer = Math.max(0, this.specialCooldownTimer - s.captorCut);
+      this.dashCooldownTimer = Math.max(0, this.dashCooldownTimer - s.captorCut);
+    }
     if (s.healOnKill <= 0 || enemy?.stats?.minion || this.roomHeals >= s.healRoomCap) return;
     if (Math.random() >= s.healChance) return;
     this.roomHeals++;

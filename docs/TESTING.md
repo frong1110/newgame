@@ -239,3 +239,9 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 ## 흡혈·체력 하트 (0.7.1)
 - 흡혈(`addAugment('vampire', r)`): `healOnKill`=1/2/3, `healChance`=0.15, `healRoomCap`=3. 같은 상태에서 6000번 처치하면 회복 비율 ≈ 0.15. `Math.random=()=>0` 로 고정하고 5번 처치하면 3번만 회복(`roomHeals`), 방이 바뀌면(`loadMap`) 0 으로. 적 `stats.minion=true` 이면 회복 없음.
 - 체력: 처음 `player.hp`=7/`maxHp`=7, 10번 피격해도 0 에서 멈추고 모드는 'play' 그대로(죽음 없음). 하단 슬롯 아래 하트 7개 — 남은 체력만큼 빨강(스크린샷으로 4/7 등 확인), 터치(`?touch=1`)에서도 슬롯 아래·이동 패드와 겹치지 않음.
+
+## 태그 증강 14종 (0.7.2)
+- 풀: `skillTree.augmentChoices()` 를 400번 돌리면 서로 다른 증강 19종이 모두 나옴. `addAugment('current',2)` 후 `stats.tags.lightning`=1, `lightningDamageBonus`=0.3, `lightningChainBonus`=1.
+- 연료 영웅: 화상(`status.burn`) 적 피해 100 → 130. 사냥꾼의 촉 영웅: 체력 40% 적 100 → 130.
+- 치명타 확률(`tagEffects.critChance(enemy)`): 정전기 영웅은 `status.shock`>0 일 때 0.2, 동상은 `slowStacks`>0 일 때, 끝맺음은 체력 25% 이하일 때. `Math.random=()=>0` 이면 피해 10 → 15(`critMul`).
+- 포획자 영웅: `specialCooldownTimer`·`dashCooldownTimer` 3 → 1 (`chainTimer`>0 인 적 처치 시). 갈증: `tagEffects.execute(e, 0)` 후 `thirstTimer`=3, `attackSpeedMul`=1.2. 장작 영웅: 화상 적이 죽으면 120px 안 적에게 화상.
