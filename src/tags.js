@@ -36,5 +36,5 @@ export function bindCapBonus(player) {
 }
 
 export function bindTimeBonus(player) {
-  return tagStage(player, 'bind') >= 1 ? TAGS.bind.timeBonus : 0;
+  return (tagStage(player, 'bind') >= 1 ? TAGS.bind.timeBonus : 0) + (player.stats.bindTimeBonus ?? 0); // 구속 태그 + 조임목 영웅
 }

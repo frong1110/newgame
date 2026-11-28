@@ -29,7 +29,8 @@ export class PlayerSpin {
     const charge = this.releaseCharge != null ? (1 + this.releaseCharge * this.weapon.chargeDamageBonus) * (1 + this.releaseStore * this.weapon.storeDamagePerCharge) : 1;
     const buffed = this.execBuffTimer > 0 || this.execBuffSwing === this.attackId;
     const recoil = this.recoilSwing === this.attackId ? 1 + this.stats.chain.recoilBonus : 1;
-    return charge * recoil * (buffed ? 1 + TAGS.execute.buffBonus : 1);
+    const dashBonus = this.dashBonusSwing === this.attackId ? 1 + this.stats.dash.afterDashBonus : 1; // 바람걸음(영웅): 대시 후 첫 공격
+    return charge * recoil * dashBonus * (1 + this.stats.damageBonus) * (buffed ? 1 + TAGS.execute.buffBonus : 1);
   }
 
   // 돌고 있는 분동의 쳐내기·적중 반경 (회전 스택이 쌓일수록 넓어짐)

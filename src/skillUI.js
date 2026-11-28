@@ -78,11 +78,11 @@ export function drawChoicePanel(ctx, choices, selected, skillTree, room, heading
     const sel = i === selected;
     ctx.fillStyle = sel ? '#2c3e57' : '#1b2533';
     ctx.fillRect(x, y, cw, ch);
-    ctx.strokeStyle = sel ? '#ffcc4d' : '#4a5a70';
+    ctx.strokeStyle = sel ? '#ffcc4d' : (s.cornerColor ?? '#4a5a70'); // 증강은 등급 색 테두리
     ctx.lineWidth = sel ? 3 : 1;
     ctx.strokeRect(x + 0.5, y + 0.5, cw - 1, ch - 1);
     text(ctx, `${i + 1}`, x + 14, y + 28, { size: 16, color: '#8fa3bb', bold: true });
-    text(ctx, s.branchLabel ? `${s.branchLabel} ${s.tierLabel}단계` : skillTree.trees[s.tree].name, x + cw - 14, y + 28, { size: 13, color: '#78d6ff', align: 'right' });
+    text(ctx, s.cornerLabel ?? (s.branchLabel ? `${s.branchLabel} ${s.tierLabel}단계` : skillTree.trees[s.tree].name), x + cw - 14, y + 28, { size: 13, color: s.cornerColor ?? '#78d6ff', align: 'right' });
     text(ctx, s.name, x + cw / 2, y + 82, { size: 22, bold: true, align: 'center', color: sel ? '#ffcc4d' : '#fff' });
     wrapText(ctx, s.description, x + cw / 2, y + 112, cw - 28, 19, { size: 14, color: '#cfd8e3' });
     if (s.requires.length) {
