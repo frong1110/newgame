@@ -99,7 +99,7 @@ export function resolveCombat(player, enemies, effects, hitstop) {
         if (hit.bind > 0) bindWithCap(player, enemies, e, hit.bind, hit.chain); // 감기: 캐릭터와 사슬로 이어 묶음 (동시에 bindMaxTargets 명까지)
         // 태그 효과 연결 지점: 휘두르기 끝부분 적중(채찍 폭풍 최대 스택 방출은 releaseHit)
         if (player.usesChainWeapon) emitTag(hit.max ? 'releaseHit' : 'tipHit', { enemy: e, damage: hit.damage, point: hit.point });
-      }
+      } else if (player.usesChainWeapon) emitTag('bodyHit', { enemy: e, damage: hit.damage, point: hit.point }); // 몸통 적중도 부가 연결 지점(확률 절반)
     }
     // 요요 투척: 벽에 부딪힘(더 큰 충격)·도착 마무리 타격 이펙트
     if (e.yoyoFx) {
