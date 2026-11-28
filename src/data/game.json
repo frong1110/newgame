@@ -9,6 +9,23 @@
   "stageStartPicks": 1,
   "choiceHoverGrow": 0.12,
   "choiceHoverEase": 0.25,
+  "statusStats": [
+    {"label": "체력", "kind": "hp"},
+    {"label": "공격력 보너스", "path": "damageBonus", "fmt": "pct"},
+    {"label": "사슬 데미지 (1타 몸통)", "kind": "chainDamage", "path": "", "fmt": "num"},
+    {"label": "대시 재사용 대기", "path": "dash.cooldown", "fmt": "sec"},
+    {"label": "사슬 대시 충전 시간", "path": "chain.rechargeTime", "fmt": "sec", "when": "chain"},
+    {"label": "사슬 대시 충전 수", "path": "chain.charges", "fmt": "num", "when": "chain"},
+    {"label": "대시 후 첫 공격 강화", "path": "dash.afterDashBonus", "fmt": "pct", "hideZero": true},
+    {"label": "당기기 재사용 대기", "path": "pullChain.cooldown", "fmt": "sec"},
+    {"label": "차징 공격 재사용 대기", "path": "chainWeapon.chargeCooldown", "fmt": "sec", "when": "charge"},
+    {"label": "처치 시 체력 회복", "path": "healOnKill", "fmt": "num", "hideZero": true},
+    {"label": "피격 후 무적 시간", "path": "hurt.invincibleTime", "fmt": "sec"},
+    {"label": "속박된 적 추가 피해", "path": "bindDamageBonus", "fmt": "pct", "hideZero": true},
+    {"label": "속박 시간 보너스", "path": "bindTimeBonus", "fmt": "sec", "hideZero": true},
+    {"label": "이동 속도", "path": "moveSpeed", "fmt": "num"},
+    {"label": "점프 횟수", "path": "maxJumps", "fmt": "num"}
+  ],
   "stageIntroTime": 2.2,
   "stageMenu": [
     { "id": "stage1", "name": "버려진 감옥", "sub": "1스테이지" },

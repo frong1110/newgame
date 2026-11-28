@@ -231,3 +231,7 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 - 스탯: `skillTree.reset(); skillTree.addAugment('strength', 2); player.stats = skillTree.stats` 후 `stats.damageBonus`=0.2 · 바람걸음 일반 `dash.cooldown`=2.4(3×0.8), 영웅 1.8 + `dash.afterDashBonus`=0.3 · 흡혈 `healOnKill` · 철벽 영웅 `hurt.invincibleTime`=1.7 · 조임목 영웅 `bindDamageBonus`=0.35, `bindTimeBonus`=0.5.
 - 동작: 근력 단련 영웅은 휘두르기 1타 피해 10 → 12. 흡혈 영웅은 `player.hp`=5 에서 적을 처치하면 8. 피격 때 `hp` 10 → 9. 조임목: 속박 중(`enemy.bindTimer`>0) 피해 100 → 일반 115 / 희귀 125 / 영웅 135, 속박이 아니면 100. 바람걸음 영웅: 대시 직후 `dashBonusTimer`>0 이고 다음 휘두르기 `chargeDamageMul`=1.3(한 번만).
 - 주의: 같은 적에 연속 측정할 땐 `takeHit` 의 `hitId` 를 매번 다르게, 적이 되살아나는(`respawn`) 상태를 조심.
+
+## 상태 창 (0.6.18)
+- 플레이 중 `keyboard.press('Tab')` → `__game.mode`='status', 이동 키를 눌러도 `player.x` 가 안 변함(정지). Tab 또는 Esc → 'play'(Esc 가 메뉴로 가지 않음). 증강·스킬을 배운 뒤 열면 왼쪽 증강 목록, 오른쪽 스탯이 `기본 → 현재` 로 표시(예: 대시 재사용 3초 → 1.8초, 사슬 대시 충전 시간 3 × 0.7 × 0.6 = 1.26초).
+- 모바일(`?touch=1`, 844×390): `button[data-key="Tab"]`('정보')을 탭하면 열리고 한 번 더 탭하면 닫힘.
