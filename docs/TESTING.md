@@ -202,3 +202,7 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 
 ## 터치 패드 먹통 방지 (0.6.10)
 - `?touch=1` + 모바일 크기: ① 패드를 누른 채 `window.dispatchEvent(new Event('blur'))` 뒤에도 손가락을 움직이면 같은 방향 이동이 이어짐 ② 패드를 누른 채 K(스킬 창)를 열면 `Input.isDown('ArrowRight')` 가 false 로 풀리고, 닫은 뒤 다시 누르면 움직임 ③ 패드가 가려진 사이 손을 떼도 이후 터치가 먹힘. 적이 가까우면 밀려나서 이동 여부 판정이 흐려지니 적을 치우고 확인.
+
+## 상자·방 순서 무작위 (0.6.11)
+- `?level=cells`: 적이 남은 채 상자(`world.chests[0]`) 위에서 ↑ → 안 열림. 적 전멸 후 ↑ → `opened`=true, mode 'choice' 3개, Digit1 → 스킬 +1, mode 'play', room 그대로. 다시 ↑ → 아무 일 없음. R → 다시 닫힘.
+- 메뉴에서 '버려진 감옥'을 여러 번 시작하면 `__game.roomOrder` 가 판마다 다른 순열(모두 cells·pit·labor·gallery 한 번씩). 배너 소제목과 로드된 첫 방이 일치. `?level=stage1` 직접 시작은 항상 `cells,pit,labor,gallery`. 주의: 배너(2.2초) 중에는 Esc/Enter 가 무시되므로 반복 시작할 때 2.4초씩 기다릴 것.

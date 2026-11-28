@@ -18,6 +18,8 @@ import { Projectiles } from './projectiles.js';
 import { TagEffects } from './tagEffects.js';
 import { drawHUD, drawVersion } from './hud.js';
 import { drawHudSlots, trackHudMouse } from './hudSlots.js';
+import { chestInReach, drawChests } from './chest.js';
+import { shuffled } from './random.js';
 import { drawMenu, drawStageIntro, startButtonRect, stageButtonRect, hitRect } from './menuUI.js';
 
 const VERSION = __APP_VERSION__; // package.json 의 version (vite.config.js 에서 넣어 줌)
@@ -63,6 +65,7 @@ let stageEntry = GAME.stageMenu.find((s) => s.id === (levelParam ?? 'bind')) ?? 
 let room = 1;
 let clearTimer = -1; // 적을 모두 처치한 뒤 선택 창이 뜨기까지 남은 시간
 let choices = [];
+let chestChoice = false; // 선택 창이 상자에서 열린 것이면 true (고른 뒤 다음 방으로 넘어가지 않고 플레이로 돌아감)
 let selected = 0;
 let treeCursor = 0; // 스킬 트리 화면에서 키보드로 고른 스킬 순서
 let treePage = 0; // 스킬 트리 화면 페이지 (0 무기·이동 트리, 1 공용 증강 태그). T 로 바꾼다
@@ -146,7 +149,7 @@ function startStage(i) {
   const s = GAME.stageMenu[i];
   stageEntry = s;
   introEnabled = true;
-  roomList = GAME.stages[s.id] ?? null;
+  roomList = GAME.stages[s.id] ? shuffled(GAME.stages[s.id]) : null; // 방 조각 순서는 판마다 무작위
   roomIndex = 0;
   skillTree.reset();
   applySkills();
@@ -164,6 +167,8 @@ function startStage(i) {
 function resetRun() {
   skillTree.reset();
   applySkills();
+  if (roomList && introEnabled) roomList = shuffled(GAME.stages[stageEntry.id]); // 처음부터 다시: 순서도 새로 섞음
+  world.chests.forEach((c) => { c.opened = false; });
   if (roomList) loadRoom(0);
   player.respawn(world.spawn.x, world.spawn.y);
   enemies.forEach((e) => e.reset());
@@ -198,7 +203,10 @@ function pickSkill(i) {
   if (!s) return;
   skillTree.learn(s.id);
   applySkills();
-  nextRoom();
+  if (chestChoice) {
+    chestChoice = false;
+    mode = 'play';
+  } else nextRoom();
 }
 
 function updateChoice() {
@@ -206,6 +214,21 @@ function updateChoice() {
   if (Input.wasPressed('ArrowLeft')) selected = (selected + choices.length - 1) % choices.length;
   if (Input.wasPressed('ArrowRight')) selected = (selected + 1) % choices.length;
   if (['Enter', 'Space', 'KeyX'].some((k) => Input.wasPressed(k))) pickSkill(selected);
+}
+
+// 상자(chest.js): 적을 모두 처치한 방에서 상자 위에 서서 ↑ 를 누르면 열려 스킬 3택1 창이 뜬다 (문은 상자를 열지 않아도 지나갈 수 있음)
+function tryOpenChest() {
+  const c = chestInReach(world, player);
+  if (!c || !doorsOpen() || !Input.wasPressed('ArrowUp')) return;
+  c.opened = true;
+  effects.addTipHit(c.x + c.w / 2, c.y);
+  playSfx('tipHit');
+  choices = skillTree.randomChoices();
+  selected = 0;
+  if (choices.length) {
+    chestChoice = true;
+    mode = 'choice';
+  } // 더 배울 스킬이 없으면 빈 상자
 }
 
 // 문이 있는 맵: 적을 모두 잡으면 문이 열리고, 열린 문에 닿으면 다음 방
@@ -280,6 +303,7 @@ function update(dt) {
   tagEffects.update(dt);
   projectiles.update(dt, player, enemies, world, hitstop);
   resolveCombat(player, enemies, effects, hitstop);
+  tryOpenChest();
   updateRoomClear(dt);
 
   if (player.spawnPuff) {
@@ -313,6 +337,7 @@ function render() {
   const [sx, sy] = effects.shakeOffset();
   const view = { x: Math.round(cam.x + sx), y: Math.round(cam.y + sy), w: cam.w, h: cam.h };
   world.draw(ctx, view, world.doors.length && doorsOpen());
+  drawChests(ctx, view, world, player, doorsOpen(), performance.now() / 1000);
   effects.drawUnder(ctx, view);
   for (const e of enemies) e.draw(ctx, view);
   drawBindChains(ctx, view, player, enemies, effects.transfers);
@@ -355,7 +380,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 if (import.meta.env.DEV) {
   window.__game = {
     playSfx, player, enemies, world, effects, skillTree, Input, projectiles, bindPull, tagEffects,
-    get mode() { return mode; }, get room() { return room; }, get choices() { return choices; },
+    get mode() { return mode; }, get roomOrder() { return roomList; }, get room() { return room; }, get choices() { return choices; },
     get hitstop() { return hitstop.t; },
     // 자동 테스트용: 실시간 루프를 멈추고 고정 시간 간격으로 n 번 진행 (같은 입력이면 항상 같은 결과)
     pause(on = true) { devPaused = on; },
