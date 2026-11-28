@@ -4,6 +4,7 @@ import { GAME, PLAYER, AUGMENTS } from './data/index.js';
 
 import { isTag, drawTagChip, inRect, drawTagTooltip } from './tagUI.js';
 import { tagStage } from './tags.js';
+import { augmentText } from './skills.js';
 const W = 960, H = 540;
 
 function text(ctx, str, x, y, { size = 14, color = '#fff', bold = false, align = 'left' } = {}) {
@@ -56,13 +57,15 @@ export function drawStatusPanel(ctx, player, skillTree, mouse = null) {
     const y = 142 + i * 40;
     text(ctx, def.name, 60, y, { size: 16, bold: true });
     let tx = 200;
-    if (isTag(def.tag)) {
-      const r = drawTagChip(ctx, def.tag, 200, y);
-      tx = r.x + r.w + 6;
-      if (inRect(r, mouse, 3)) tip = { name: def.tag, count: player.stats.tags[GAME.tagInfo[def.tag].key] };
-    } else { text(ctx, def.tag, 200, y, { size: 13, color: '#8fa3bb' }); tx = 200 + def.tag.length * 13 + 8; }
+    for (const nm of def.tags?.length ? def.tags : [def.tag]) {
+      if (isTag(nm)) {
+        const r = drawTagChip(ctx, nm, tx, y);
+        tx = r.x + r.w + 6;
+        if (inRect(r, mouse, 3)) tip = { name: nm, count: player.stats.tags[GAME.tagInfo[nm].key] };
+      } else { text(ctx, nm, tx, y, { size: 13, color: '#8fa3bb' }); tx += nm.length * 13 + 8; }
+    }
     text(ctx, `· ${R.name}`, tx, y, { size: 13, color: R.color });
-    text(ctx, def.text[a.rarity], 60, y + 18, { size: 13, color: '#cfd8e3' });
+    text(ctx, augmentText(def, a.rarity), 60, y + 18, { size: 13, color: '#cfd8e3' });
   });
   if (augs.length > 8) text(ctx, `… 외 ${augs.length - 8}개`, 60, 142 + 7 * 40 + 38, { size: 13, color: '#8fa3bb' });
 

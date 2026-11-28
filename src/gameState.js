@@ -13,6 +13,7 @@ export const S = {
   projectiles: null,
   bindPull: null,
   effects: null,
+  tagEffects: null,
   snapCamera: () => {}, // 카메라를 플레이어 위치로 바로 맞춘다 (main.js 가 채움)
 
   // 스테이지·방 진행

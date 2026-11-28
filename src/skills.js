@@ -2,7 +2,12 @@
 // 각 스킬의 effects 가 플레이어 기본 수치(player.json)를 바꾼다.
 //   effect: { stat: "dash.speed", op: "mul" | "add" | "set", value }
 // 한 판(run) 동안 쌓이고, 죽으면(reset) 초기화된다.
-import { SKILLS, AUGMENTS } from './data/index.js';
+import { SKILLS, AUGMENTS, GAME } from './data/index.js';
+
+// 증강 정의에서 등급별 문구·효과 (고정 등급형은 한 벌, 등급 굴림형은 등급 순서 배열)
+export const augmentText = (def, rarity) => (def.rarity != null ? def.text : def.text[rarity]);
+const augmentEffects = (def, rarity) => (def.rarity != null ? def.effects : def.effects[rarity]);
+export const augmentTags = (def) => def.tags ?? [];
 
 export class SkillTree {
   constructor(baseStats) {
@@ -136,25 +141,27 @@ export class SkillTree {
     return out(picks);
   }
 
-  // 증강 3택1 후보 (상자): 증강 5종 중 서로 다른 choiceCount 개를 무작위로 뽑고, 각각 등급(일반/희귀/영웅)을 확률대로 굴린다.
-  // 카드에 보일 이름·설명·태그/등급 표시를 함께 만든다. 고르면 addAugment
+  // 증강 3택1 후보 (상자): 칸마다 등급을 확률대로 굴리고(가중치 일반 52 / 희귀 28 / 영웅 15 / 전설 5), 그 등급의 증강을 서로 다르게 고른다.
+  // 등급 굴림형 증강(근력 단련 등)은 전설을 뺀 어느 등급에도 나올 수 있고, 고정 등급형(태그 증강)은 자기 등급 칸에만 나온다.
+  // 고유 증강은 이미 가졌으면 후보에서 빠진다. 카드에 보일 이름·설명·태그/등급 표시를 함께 만든다. 고르면 addAugment
   augmentChoices(rng = Math.random) {
-    const pool = [...AUGMENTS.list];
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
+    const owned = new Set(this.augments.map((a) => a.id));
+    const picked = new Set();
+    const out = [];
+    const R = AUGMENTS.rarities;
+    const fits = (a, r) => !picked.has(a.id) && !(a.unique && owned.has(a.id)) && (a.rarity != null ? a.rarity === r : r < R.length - 1);
+    while (out.length < SKILLS.choiceCount) {
+      const open = R.map((_, r) => r).filter((r) => AUGMENTS.list.some((a) => fits(a, r)));
+      if (!open.length) break;
+      let x = rng() * open.reduce((s, r) => s + R[r].weight, 0);
+      let rarity = open[open.length - 1];
+      for (const r of open) { x -= R[r].weight; if (x < 0) { rarity = r; break; } }
+      const cand = AUGMENTS.list.filter((a) => fits(a, rarity));
+      const a = cand[Math.floor(rng() * cand.length)];
+      picked.add(a.id);
+      out.push({ id: `aug:${a.id}`, augment: true, augmentId: a.id, rarity, name: a.name, description: augmentText(a, rarity), cornerLabel: R[rarity].name, tag: a.tag, tags: augmentTags(a), cornerColor: R[rarity].color, requires: [] });
     }
-    const total = AUGMENTS.rarities.reduce((s, r) => s + r.weight, 0);
-    const rollRarity = () => {
-      let x = rng() * total;
-      for (let r = 0; r < AUGMENTS.rarities.length; r++) { x -= AUGMENTS.rarities[r].weight; if (x < 0) return r; }
-      return AUGMENTS.rarities.length - 1;
-    };
-    return pool.slice(0, SKILLS.choiceCount).map((a) => {
-      const rarity = rollRarity();
-      const R = AUGMENTS.rarities[rarity];
-      return { id: `aug:${a.id}`, augment: true, augmentId: a.id, rarity, name: a.name, description: a.text[rarity], cornerLabel: R.name, tag: a.tag, cornerColor: R.color, requires: [] };
-    });
+    return out;
   }
 
   addAugment(id, rarity) {
@@ -174,8 +181,13 @@ export class SkillTree {
     for (const id of this.owned) {
       for (const e of this.byId[id].effects) applyEffect(stats, e);
     }
+    const counted = new Set(); // 공명 카운트는 서로 다른 증강만 (같은 증강을 여러 번 얻어도 1)
     for (const a of this.augments) {
-      for (const e of AUGMENTS.list.find((x) => x.id === a.id).effects[a.rarity]) applyEffect(stats, e);
+      const def = AUGMENTS.list.find((x) => x.id === a.id);
+      for (const e of augmentEffects(def, a.rarity)) applyEffect(stats, e);
+      if (counted.has(a.id)) continue;
+      counted.add(a.id);
+      for (const name of augmentTags(def)) stats.tags[GAME.tagInfo[name].key] += 1; // 조합 증강은 붙은 태그마다 +1
     }
     return stats;
   }

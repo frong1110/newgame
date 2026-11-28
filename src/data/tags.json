@@ -1,7 +1,15 @@
 {
   "_doc": "공용 증강 태그 공명 수치 (번개 폭발·얼음 파편 피해는 사슬 데미지(1타 몸통 피해)의 배수, 설계안 '태그 공명'). 태그 개수 1/3/5 가 단계 1/2/3. 배열은 [단계1, 단계2, 단계3]. 수치는 모두 초안(튜닝 패널 전까지 여기서 조절)",
-  "thresholds": [1, 3, 5],
-  "chance": [0.2, 0.35, 0.35],
+  "thresholds": [
+    1,
+    3,
+    5
+  ],
+  "chance": [
+    0.2,
+    0.35,
+    0.35
+  ],
   "subPointChanceMul": 0.5,
   "controlResistTime": 1.0,
   "bossPercentMul": 0.5,
@@ -9,7 +17,11 @@
     "chainTargets": 2,
     "chainRange": 180,
     "chainDamageMul": 0.5,
-    "stunTime": [0.3, 1.0, 1.0],
+    "stunTime": [
+      0.3,
+      1.0,
+      1.0
+    ],
     "stunnedBonus": 0.3,
     "burstRadius": 90,
     "burstDamage": 3
@@ -17,17 +29,28 @@
   "fire": {
     "duration": 3,
     "tick": 0.5,
-    "pctPerStack": [0.015, 0.03, 0.03],
-    "maxStacks": [1, 3, 3],
+    "pctPerStack": [
+      0.015,
+      0.03,
+      0.03
+    ],
+    "maxStacks": [
+      1,
+      3,
+      3
+    ],
     "burstRadius": 80,
-    "burstPctPerStack": 0.05,
-    "spreadRadius": 120
+    "burstPctPerStack": 0.05
   },
   "ice": {
     "slowSpeedMul": 0.7,
     "slowMinSpeedMul": 0.3,
     "slowTime": 3,
-    "maxStacks": [1, 3, 3],
+    "maxStacks": [
+      1,
+      3,
+      3
+    ],
     "freezeTime": 1.5,
     "freezeDamageBonus": 0.2,
     "shardRadius": 90,
@@ -42,7 +65,11 @@
     "transferBindTime": 1.0
   },
   "execute": {
-    "threshold": [0.1, 0.15, 0.15],
+    "threshold": [
+      0.1,
+      0.15,
+      0.15
+    ],
     "fleeTime": 1.0,
     "fleeRadius": 160,
     "fleeSpeedMul": 1.5,
@@ -51,5 +78,29 @@
     "thirstTime": 3,
     "huntHpRatio": 0.5,
     "finisherHpRatio": 0.25
+  },
+  "aug": {
+    "_doc": "태그 증강 연출 수치(초안). 피해는 사슬 데미지의 배수 또는 최대 체력 비율",
+    "shiverChain": 2,
+    "stormEyeInterval": 5,
+    "stormEyeDamage": 3,
+    "cinderRadius": 60,
+    "cinderTime": 3,
+    "cinderPctPerSec": 0.06,
+    "cinderTick": 0.5,
+    "purifyPerBurn": 0.03,
+    "purifyMax": 0.3,
+    "coldConductRadius": 90,
+    "shatterRadius": 90,
+    "shatterDamage": 2,
+    "midwinterSlow": 0.15,
+    "midwinterDamage": 0.1,
+    "chainBindChance": 0.2,
+    "chainBindRange": 120,
+    "fireworkRadius": 90,
+    "fireworkDamage": 3,
+    "solidarityShare": 0.3,
+    "chainExecuteRadius": 120,
+    "chainExecutePct": 0.08
   }
 }

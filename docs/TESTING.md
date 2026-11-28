@@ -252,3 +252,8 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 
 ## 화면 겹침 (0.7.4)
 - 증강 19종을 모두 `addAugment(id, 2)` 로 넣고 Tab 창을 열어 스탯이 2열로 화면 안에 들어오는지, 태그 줄·스킬 줄이 겹치지 않는지 확인. 태그에 마우스를 올려도 하단 슬롯 툴팁이 같이 뜨지 않아야 함.
+
+## 증강 목록 개편 (0.7.5)
+- 후보: `augmentChoices()` 4000번 → 등급 비율 ≈ 0.52/0.28/0.15/0.05, 항상 서로 다른 3개, 도체는 항상 희귀·전류는 항상 일반. 전설 4종(폭풍의 눈·정화의 불꽃·한겨울·죄수의 연대)은 가지면 다시 안 나옴.
+- 카운트: `addAugment('current',0)` 두 번 + `addAugment('shivershock',2)` → `stats.tags` 번개 2·얼음 1.
+- 동작(`tagEffects.rng=()=>0`): 서리 감전 `lightning(e,100,0)` 둔화 적 주변 3마리 각 50, 사슬 폭죽(`chainTimer`>0 적 사망) 이웃 30, 연쇄 처형 `execute` 이웃 12(최대 체력 8%), 파쇄 빙결 적 `handle('tipHit')` 후 빙결 0·이웃 20, 냉기 전도 `apply` 이웃 `slowStacks`=1, 한겨울 피해 100 → 110, 정화의 불꽃 화상 적 2명이면 106, 죄수의 연대 묶인 적끼리 30, 잿더미 화상 사망 → `tagEffects.zones` 1개와 장판 피해, 폭풍의 눈 5초 뒤 낙뢰.

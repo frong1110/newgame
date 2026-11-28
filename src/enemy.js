@@ -15,7 +15,7 @@ export class Enemy {
   //   onBoundDied(enemy): 묶인 적이 죽음 (사슬 감옥·구속 태그 전이)
   //   onDied(enemy): 적이 죽음 (태그 효과: 번개 폭발·빙결 파편). 상태이상은 아직 남아 있음
   //   damageMul(enemy): takeHit 피해 배율 (빙결·묶인 적이 받는 피해 증가 태그)
-  static hooks = { onBoundDied: null, onDied: null, damageMul: null, critChance: null, onCrit: null };
+  static hooks = { onBoundDied: null, onDied: null, damageMul: null, critChance: null, onCrit: null, afterHit: null };
   static target = null; // 적 AI 가 쫓는 플레이어 (main.js 가 채워 넣음)
   static projectiles = null; // 원거리형이 쏘는 투사체 목록 (main.js 가 채워 넣음)
 
@@ -251,6 +251,7 @@ export class Enemy {
       Enemy.hooks.onCrit?.(this);
     }
     this.hp -= damage;
+    Enemy.hooks.afterHit?.(this, damage); // 죄수의 연대: 묶인 적이 받은 피해 공유
     this.flashTimer = this.stats.hitFlashTime;
     if (this.ai?.armored) {
       // 돌격형 돌진 중: 피해만 받고 경직·밀림은 없다 (제어 효과만 돌진을 끊음)
@@ -291,7 +292,7 @@ export class Enemy {
     const wasBound = this.chainTimer > 0;
     this.alive = false;
     this.release();
-    Enemy.hooks.onDied?.(this);
+    Enemy.hooks.onDied?.(this, wasBound);
     Enemy.target?.onKill?.(this, wasBound); // 흡혈·포획자 증강
     this.status = newStatus();
     this.respawnTimer = this.stats.respawnTime;

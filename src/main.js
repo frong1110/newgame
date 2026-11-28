@@ -60,7 +60,7 @@ const hudMouse = trackHudMouse(canvas); // 마우스 위치 (하단 HUD 툴팁, 
 // 공유 상태: 주소에 ?level= 이 있으면 메뉴 없이 바로 시작 (회귀 재생·테스트용)
 Object.assign(S, {
   mode: levelParam ? 'play' : 'menu',
-  canvas, world, player, enemies, skillTree, projectiles, bindPull, effects,
+  canvas, world, player, enemies, skillTree, projectiles, bindPull, effects, tagEffects,
   snapCamera: () => updateCamera(1 / GAME.cameraFollow), // 배율 1 = 플레이어 위치로 바로 맞춤
   getMouse: hudMouse,
   roomList,
@@ -156,6 +156,7 @@ function render() {
   drawChests(ctx, view, world, player, enemiesCleared(), performance.now() / 1000);
   drawDoorHint(ctx, view, world, player, enemiesCleared());
   effects.drawUnder(ctx, view);
+  tagEffects.draw(ctx, view);
   for (const e of enemies) e.draw(ctx, view);
   drawBindChains(ctx, view, player, enemies, effects.transfers);
   bindPull.draw(ctx, view);
