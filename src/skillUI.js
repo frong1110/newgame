@@ -30,16 +30,29 @@ function wrapText(ctx, str, cx, y, maxWidth, lineHeight, opts) {
   lines.forEach((l, i) => text(ctx, l, cx, y + i * lineHeight, { ...opts, align: 'center' }));
 }
 
-export function drawChoicePanel(ctx, choices, selected, skillTree, room, heading = { title: `방 ${room} 클리어!`, sub: '스킬을 하나 고르세요' }) {
+// 선택 창 카드 위치 (그리기와 터치·클릭 판정이 같이 쓴다)
+const CARD = { w: 230, h: 190, gap: 30, y: 190 };
+export function choiceCardRect(i, n) {
+  const total = n * CARD.w + (n - 1) * CARD.gap;
+  return { x: W / 2 - total / 2 + i * (CARD.w + CARD.gap), y: CARD.y, w: CARD.w, h: CARD.h };
+}
+// (x, y) 에 있는 카드 번호 (없으면 -1)
+export function hitTestChoice(n, x, y) {
+  for (let i = 0; i < n; i++) {
+    const r = choiceCardRect(i, n);
+    if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return i;
+  }
+  return -1;
+}
+
+export function drawChoicePanel(ctx, choices, selected, skillTree, room, heading = { title: `방 ${room} 클리어!`, sub: '스킬을 하나 고르세요' }, touch = false) {
   dim(ctx);
   text(ctx, heading.title, W / 2, 110, { size: 30, bold: true, align: 'center' });
   text(ctx, heading.sub, W / 2, 145, { size: 18, color: '#cfd8e3', align: 'center' });
 
-  const cw = 230, ch = 190, gap = 30;
-  const total = choices.length * cw + (choices.length - 1) * gap;
+  const cw = CARD.w, ch = CARD.h;
   choices.forEach((s, i) => {
-    const x = W / 2 - total / 2 + i * (cw + gap);
-    const y = 190;
+    const { x, y } = choiceCardRect(i, choices.length);
     const sel = i === selected;
     ctx.fillStyle = sel ? '#2c3e57' : '#1b2533';
     ctx.fillRect(x, y, cw, ch);
@@ -55,7 +68,7 @@ export function drawChoicePanel(ctx, choices, selected, skillTree, room, heading
       text(ctx, `← ${req}`, x + cw / 2, y + 174, { size: 12, color: '#8fa3bb', align: 'center' });
     }
   });
-  text(ctx, '1·2·3 또는 ←→ 로 고르고 Enter / Space / X 로 확정', W / 2, 430, { size: 14, color: '#8fa3bb', align: 'center' });
+  text(ctx, touch ? '카드를 탭해서 고르고, 같은 카드를 한 번 더 탭하면 확정' : '1·2·3 또는 ←→ 로 고르고 Enter / Space / X 로 확정', W / 2, 430, { size: 14, color: '#8fa3bb', align: 'center' });
 }
 
 // 트리 화면의 노드 위치 계산 (그리기와 클릭 판정이 같이 쓴다). 트리는 가로로 나란히 놓는다

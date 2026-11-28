@@ -7,7 +7,7 @@ import { overlaps } from './physics.js';
 import { Player } from './player.js';
 import { Enemy } from './enemy.js';
 import { SkillTree } from './skills.js';
-import { drawChoicePanel, drawTreePanel, hitTestTree } from './skillUI.js';
+import { drawChoicePanel, drawTreePanel, hitTestTree, hitTestChoice } from './skillUI.js';
 import { setupTouchControls, setTouchPanelOpen } from './touch.js';
 import { playSfx } from './audio.js';
 import { Effects } from './effects.js';
@@ -19,7 +19,7 @@ import { TagEffects } from './tagEffects.js';
 import { drawHUD, drawVersion } from './hud.js';
 import { drawHudSlots, trackHudMouse } from './hudSlots.js';
 import { chestInReach, drawChests, drawDoorHint, chestChoices } from './chest.js';
-import { shuffled } from './random.js';
+import { stageRoomOrder } from './random.js';
 import { drawMenu, drawStageIntro, startButtonRect, stageButtonRect, hitRect } from './menuUI.js';
 
 const VERSION = __APP_VERSION__; // package.json 의 version (vite.config.js 에서 넣어 줌)
@@ -69,6 +69,7 @@ let choiceHeading = null; // 상자에서 연 선택 창의 제목 { title, sub 
 let stagePicks = 0; // 스테이지 시작 갈래 선택이 남은 횟수 (game.json stageStartPicks)
 let chestChoice = false; // 선택 창이 상자·스테이지 시작 선택에서 열린 것이면 true (고른 뒤 다음 방으로 넘어가지 않고 플레이로 돌아감)
 let selected = 0;
+let lastTapped = -1; // 선택 창에서 방금 탭한 카드 (한 번 더 탭하면 확정)
 let treeCursor = 0; // 스킬 트리 화면에서 키보드로 고른 스킬 순서
 let treePage = 0; // 스킬 트리 화면 페이지 (0 무기·이동 트리, 1 공용 증강 태그). T 로 바꾼다
 let pendingClick = null; // 캔버스 좌표로 바꾼 마우스 클릭
@@ -151,7 +152,7 @@ function startStage(i) {
   const s = GAME.stageMenu[i];
   stageEntry = s;
   introEnabled = true;
-  roomList = GAME.stages[s.id] ? shuffled(GAME.stages[s.id]) : null; // 방 조각 순서는 판마다 무작위
+  roomList = GAME.stages[s.id] ? stageRoomOrder(GAME.stages[s.id], GAME.stageFirstRoom[s.id]) : null; // 첫 방은 고정, 나머지 순서는 판마다 무작위
   roomIndex = 0;
   skillTree.reset();
   applySkills();
@@ -171,7 +172,7 @@ function resetRun() {
   skillTree.reset();
   applySkills();
   room = 1;
-  if (roomList && introEnabled) roomList = shuffled(GAME.stages[stageEntry.id]); // 처음부터 다시: 순서도 새로 섞음
+  if (roomList && introEnabled) roomList = stageRoomOrder(GAME.stages[stageEntry.id], GAME.stageFirstRoom[stageEntry.id]); // 처음부터 다시: 나머지 순서를 새로 섞음
   world.chests.forEach((c) => { c.opened = false; });
   if (roomList) loadRoom(0);
   player.respawn(world.spawn.x, world.spawn.y);
@@ -216,6 +217,7 @@ function openStagePick() {
   choices = c;
   choiceHeading = { title: '갈래 선택', sub: '무기 갈래를 하나 고르세요 (그 갈래의 다음 단계를 받아요)' };
   selected = 0;
+  lastTapped = -1;
   chestChoice = true;
   mode = 'choice';
 }
@@ -233,6 +235,16 @@ function pickSkill(i) {
 }
 
 function updateChoice() {
+  // 터치·마우스: 카드를 탭하면 선택 표시, 같은 카드를 한 번 더 탭하면 확정 (실수로 누르는 것을 막음)
+  if (pendingClick) {
+    const i = hitTestChoice(choices.length, pendingClick.x, pendingClick.y);
+    pendingClick = null;
+    if (i >= 0) {
+      if (i === selected && lastTapped === i) return pickSkill(i);
+      selected = i;
+      lastTapped = i;
+    }
+  }
   for (let i = 0; i < choices.length; i++) if (Input.wasPressed(`Digit${i + 1}`)) return pickSkill(i);
   if (Input.wasPressed('ArrowLeft')) selected = (selected + choices.length - 1) % choices.length;
   if (Input.wasPressed('ArrowRight')) selected = (selected + 1) % choices.length;
@@ -251,6 +263,7 @@ function tryOpenChest() {
   choices = r.choices;
   choiceHeading = r.heading;
   selected = 0;
+  lastTapped = -1;
   chestChoice = true;
   mode = 'choice';
 }
@@ -284,6 +297,7 @@ function updateRoomClear(dt) {
   if (!SKILLS.pickOnRoomClear) return nextRoom();
   choices = skillTree.randomChoices();
   selected = 0;
+  lastTapped = -1;
   if (choices.length) mode = 'choice';
   else nextRoom(); // 더 배울 스킬이 없으면 바로 다음 방
 }
@@ -316,11 +330,12 @@ function update(dt) {
     updateTree();
     return Input.endFrame();
   }
-  pendingClick = null;
   if (mode === 'choice') {
     updateChoice();
+    pendingClick = null;
     return Input.endFrame();
   }
+  pendingClick = null;
 
   if (Input.wasPressed('KeyR')) resetRun();
   if (Input.wasPressed('Escape')) { mode = 'menu'; menuPage = 'select'; return Input.endFrame(); } // 스테이지 다시 고르기
@@ -381,7 +396,7 @@ function render() {
 
 function renderOverlay() {
   if (isTouch) setTouchPanelOpen(mode !== 'play');
-  if (mode === 'choice') drawChoicePanel(ctx, choices, selected, skillTree, room, chestChoice ? choiceHeading : undefined);
+  if (mode === 'choice') drawChoicePanel(ctx, choices, selected, skillTree, room, chestChoice ? choiceHeading : undefined, isTouch);
   else if (mode === 'intro') drawStageIntro(ctx, canvas, intro);
   else if (mode === 'tree') drawTreePanel(ctx, skillTree, skillTree.orderedIds(treePage)[treeCursor], treePage);
 }
