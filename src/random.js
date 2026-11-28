@@ -8,3 +8,9 @@ export function shuffled(arr, rng = Math.random) {
   }
   return a;
 }
+
+// 스테이지의 방 순서: 첫 방(first)이 정해져 있으면 그 방을 맨 앞에 두고 나머지만 섞는다 (game.json stageFirstRoom)
+export function stageRoomOrder(list, first, rng = Math.random) {
+  if (!first || !list.includes(first)) return shuffled(list, rng);
+  return [first, ...shuffled(list.filter((r) => r !== first), rng)];
+}
