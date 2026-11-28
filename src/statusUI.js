@@ -64,40 +64,46 @@ export function drawStatusPanel(ctx, player, skillTree, mouse = null) {
     text(ctx, `· ${R.name}`, tx, y, { size: 13, color: R.color });
     text(ctx, def.text[a.rarity], 60, y + 18, { size: 13, color: '#cfd8e3' });
   });
-  if (augs.length > 8) text(ctx, `… 외 ${augs.length - 8}개`, 60, 142 + 8 * 40, { size: 13, color: '#8fa3bb' });
+  if (augs.length > 8) text(ctx, `… 외 ${augs.length - 8}개`, 60, 142 + 7 * 40 + 38, { size: 13, color: '#8fa3bb' });
 
   // 오른쪽: 현재 스탯 (기본값에서 달라진 것은 '기본 → 현재' 로 강조)
   text(ctx, '스탯', 500, 112, { size: 18, bold: true, color: '#78d6ff' });
-  let y = 142;
-  for (const row of GAME.statusStats) {
-    if (!visible(row, player.stats)) continue;
+  // 줄이 많으면(태그 증강을 많이 모았을 때) 2열 + 작은 글씨로 화면 안에 맞춘다
+  const rows = GAME.statusStats.filter((row) => visible(row, player.stats) && !(row.hideZero && valueOf(row, player).raw === 0));
+  const perCol = 16, two = rows.length > perCol;
+  const colW = two ? 220 : 400, size = two ? 12 : 14, rowH = two ? 22 : 24;
+  rows.forEach((row, i) => {
+    const col = two ? Math.floor(i / perCol) : 0;
+    const x = 480 + col * (colW + 20), y = 142 + (i % (two ? perCol : rows.length)) * rowH;
     const v = valueOf(row, player);
-    if (row.hideZero && v.raw === 0) continue;
-    text(ctx, row.label, 500, y, { size: 14, color: '#cfd8e3' });
-    if (v.base != null) {
-      text(ctx, `${v.base} → ${v.now}`, 900, y, { size: 14, bold: true, color: '#ffcc4d', align: 'right' });
-    } else text(ctx, v.now, 900, y, { size: 14, align: 'right' });
-    y += 24;
-  }
+    text(ctx, row.label, x, y, { size, color: '#cfd8e3' });
+    if (v.base != null) text(ctx, `${v.base} → ${v.now}`, x + colW, y, { size, bold: true, color: '#ffcc4d', align: 'right' });
+    else text(ctx, v.now, x + colW, y, { size, align: 'right' });
+  });
 
   // 태그 합계: #태그 개수와 공명 단계 (마우스를 올리면 효과)
-  text(ctx, '태그', 60, 478, { size: 14, bold: true, color: '#78d6ff' });
+  text(ctx, '태그', 60, 486, { size: 14, bold: true, color: '#78d6ff' });
   let tgx = 110;
   for (const name of Object.keys(GAME.tagInfo)) {
     if (name === '_doc') continue;
     const n = player.stats.tags[GAME.tagInfo[name].key];
     if (!n) continue;
-    const r = drawTagChip(ctx, name, tgx, 478);
+    const r = drawTagChip(ctx, name, tgx, 486);
     const st = tagStage(player, GAME.tagInfo[name].key);
-    text(ctx, `${n}${st >= 0 ? ` (${st + 1}단계)` : ''}`, r.x + r.w + 2, 478, { size: 13, color: '#cfd8e3' });
+    const cnt = `×${n}${st >= 0 ? `·${st + 1}단계` : ''}`;
+    text(ctx, cnt, r.x + r.w + 2, 486, { size: 12, color: '#cfd8e3' });
     if (inRect(r, mouse, 3)) tip = { name, count: n };
-    tgx += r.w + 74;
+    ctx.font = '12px sans-serif';
+    tgx += r.w + ctx.measureText(cnt).width + 16;
   }
-  if (tgx === 110) text(ctx, '없음', 110, 478, { size: 13, color: '#8fa3bb' });
+  if (tgx === 110) text(ctx, '없음', 110, 486, { size: 13, color: '#8fa3bb' });
 
   // 아래: 보유 스킬(갈래) 한 줄
   const skills = [...skillTree.owned].map((id) => skillTree.byId[id].name);
-  text(ctx, '스킬', 60, 500, { size: 14, bold: true, color: '#78d6ff' });
-  text(ctx, skills.length ? skills.join(' · ') : '없음', 110, 500, { size: 13, color: '#cfd8e3' });
+  text(ctx, '스킬', 60, 508, { size: 14, bold: true, color: '#78d6ff' });
+  let sk = skills.length ? skills.join(' · ') : '없음';
+  ctx.font = '13px sans-serif';
+  while (ctx.measureText(sk).width > 800 && sk.length > 3) sk = sk.slice(0, -2); // 너무 길면 줄임
+  text(ctx, sk === skills.join(' · ') || !skills.length ? sk : `${sk}…`, 110, 508, { size: 13, color: '#cfd8e3' });
   if (tip) drawTagTooltip(ctx, tip.name, mouse.x, mouse.y, tip.count);
 }

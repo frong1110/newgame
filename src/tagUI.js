@@ -40,7 +40,7 @@ export function drawTagTooltip(ctx, name, mx, my, count = null) {
   }
   const h = rows.length * lh + 14;
   const x = Math.min(960 - w - 8, Math.max(8, mx + 14));
-  const y = Math.min(540 - h - 8, Math.max(8, my + 16));
+  const y = my + 16 + h > 532 ? Math.max(8, my - h - 10) : my + 16; // 아래가 모자라면 커서 위쪽에
   ctx.fillStyle = 'rgba(8,12,20,0.96)';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = info.color;
