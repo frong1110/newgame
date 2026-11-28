@@ -1,0 +1,78 @@
+// 상태 창 (Tab): 보유 증강과 현재 스탯. 게임은 멈추고, 다시 Tab 이나 Esc 로 닫는다.
+// 스탯 목록은 game.json 의 statusStats (label, path(player.stats 안의 경로), fmt: num|pct|sec, hideZero, when)
+import { GAME, PLAYER, AUGMENTS } from './data/index.js';
+
+const W = 960, H = 540;
+
+function text(ctx, str, x, y, { size = 14, color = '#fff', bold = false, align = 'left' } = {}) {
+  ctx.font = `${bold ? 'bold ' : ''}${size}px sans-serif`;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.fillText(str, x, y);
+  ctx.textAlign = 'left';
+}
+
+const pathGet = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
+const round = (v) => Math.round(v * 100) / 100;
+
+function fmt(kind, v) {
+  if (kind === 'pct') return `${round(v * 100)}%`;
+  if (kind === 'sec') return `${round(v)}초`;
+  return `${round(v)}`;
+}
+
+// 조건 있는 줄(when): 사슬 대시일 때만, 회전 차지가 있을 때만
+function visible(row, stats) {
+  if (row.when === 'chain') return stats.dash.mode === 'chain';
+  if (row.when === 'charge') return stats.chainWeapon.chargeEnabled;
+  return true;
+}
+
+// 줄 하나의 { label, now, base } (base 가 now 와 같으면 강조하지 않음)
+function valueOf(row, player) {
+  const s = player.stats;
+  if (row.kind === 'hp') return { now: `${player.hp} / ${s.maxHp}`, base: null };
+  const now = row.kind === 'chainDamage' ? player.chainDamage : pathGet(s, row.path);
+  const base = row.kind === 'chainDamage' ? PLAYER.chainWeapon.combo[0].damage : pathGet(PLAYER, row.path);
+  return { now: fmt(row.fmt, now), base: Math.abs(now - base) > 1e-9 ? fmt(row.fmt, base) : null, raw: now };
+}
+
+export function drawStatusPanel(ctx, player, skillTree) {
+  ctx.fillStyle = 'rgba(8,12,20,0.95)';
+  ctx.fillRect(0, 0, W, H);
+  text(ctx, '상태', W / 2, 46, { size: 26, bold: true, align: 'center' });
+  text(ctx, 'Tab / Esc 로 닫기', W / 2, 70, { size: 13, color: '#8fa3bb', align: 'center' });
+
+  // 왼쪽: 보유 증강 (등급 색, 효과 문구)
+  text(ctx, '증강', 60, 112, { size: 18, bold: true, color: '#78d6ff' });
+  const augs = skillTree.augments;
+  if (!augs.length) text(ctx, '아직 증강이 없어요 (상자를 열면 얻어요)', 60, 145, { size: 14, color: '#8fa3bb' });
+  augs.slice(0, 9).forEach((a, i) => {
+    const def = AUGMENTS.list.find((x) => x.id === a.id);
+    const R = AUGMENTS.rarities[a.rarity];
+    const y = 142 + i * 40;
+    text(ctx, def.name, 60, y, { size: 16, bold: true });
+    text(ctx, `${def.tag} · ${R.name}`, 200, y, { size: 13, color: R.color });
+    text(ctx, def.text[a.rarity], 60, y + 18, { size: 13, color: '#cfd8e3' });
+  });
+  if (augs.length > 9) text(ctx, `… 외 ${augs.length - 9}개`, 60, 142 + 9 * 40, { size: 13, color: '#8fa3bb' });
+
+  // 오른쪽: 현재 스탯 (기본값에서 달라진 것은 '기본 → 현재' 로 강조)
+  text(ctx, '스탯', 500, 112, { size: 18, bold: true, color: '#78d6ff' });
+  let y = 142;
+  for (const row of GAME.statusStats) {
+    if (!visible(row, player.stats)) continue;
+    const v = valueOf(row, player);
+    if (row.hideZero && v.raw === 0) continue;
+    text(ctx, row.label, 500, y, { size: 14, color: '#cfd8e3' });
+    if (v.base != null) {
+      text(ctx, `${v.base} → ${v.now}`, 900, y, { size: 14, bold: true, color: '#ffcc4d', align: 'right' });
+    } else text(ctx, v.now, 900, y, { size: 14, align: 'right' });
+    y += 24;
+  }
+
+  // 아래: 보유 스킬(갈래) 한 줄
+  const skills = [...skillTree.owned].map((id) => skillTree.byId[id].name);
+  text(ctx, '스킬', 60, 500, { size: 14, bold: true, color: '#78d6ff' });
+  text(ctx, skills.length ? skills.join(' · ') : '없음', 110, 500, { size: 13, color: '#cfd8e3' });
+}

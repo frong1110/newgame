@@ -9,6 +9,7 @@ import { Player } from './player.js';
 import { Enemy } from './enemy.js';
 import { SkillTree } from './skills.js';
 import { drawChoicePanel, drawTreePanel } from './skillUI.js';
+import { drawStatusPanel } from './statusUI.js';
 import { setupTouchControls, setTouchPanelOpen } from './touch.js';
 import { playSfx } from './audio.js';
 import { Effects } from './effects.js';
@@ -90,6 +91,12 @@ function update(dt) {
     return Input.endFrame();
   }
 
+  // Tab: 증강·스탯 창 (플레이 중에만 열고, 열려 있으면 Tab 이나 Esc 로 닫음)
+  if (Input.wasPressed('Tab') && (S.mode === 'play' || S.mode === 'status')) S.mode = S.mode === 'play' ? 'status' : 'play';
+  if (S.mode === 'status') {
+    if (Input.wasPressed('Escape')) S.mode = 'play';
+    return Input.endFrame();
+  }
   if (Input.wasPressed('KeyK') && S.mode !== 'choice') S.mode = S.mode === 'tree' ? 'play' : 'tree';
   if (S.mode === 'tree') {
     updateTree();
@@ -164,6 +171,7 @@ function renderOverlay() {
   canvas.style.cursor = S.mode === 'choice' && S.hoverIdx >= 0 ? 'pointer' : ''; // 카드 위에서는 손가락 커서
   if (S.mode === 'choice') drawChoicePanel(ctx, S.choices, S.selected, skillTree, S.room, S.chestChoice ? S.choiceHeading : undefined, isTouch, S.hoverIdx);
   else if (S.mode === 'intro') drawStageIntro(ctx, canvas, S.intro);
+  else if (S.mode === 'status') drawStatusPanel(ctx, player, skillTree);
   else if (S.mode === 'tree') drawTreePanel(ctx, skillTree, skillTree.orderedIds(S.treePage)[S.treeCursor], S.treePage);
 }
 

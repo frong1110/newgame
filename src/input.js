@@ -4,7 +4,7 @@ const keyDown = new Set(); // 키보드로 누른 키
 const virtualDown = new Set(); // 화면 버튼으로 누른 키
 const pressed = new Set();
 const released = new Set();
-const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'];
+const GAME_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Tab']; // Tab 은 브라우저 포커스 이동을 막는다
 
 const isDown = (code) => keyDown.has(code) || virtualDown.has(code);
 

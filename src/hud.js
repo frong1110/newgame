@@ -22,7 +22,7 @@ export function drawHUD(ctx, canvas, { player, enemies, skillTree, room, isTouch
   const owned = [...[...skillTree.owned].map((id) => skillTree.byId[id].name), ...skillTree.augmentNames()];
   ctx.textAlign = 'right';
   // 터치 모드에서는 오른쪽 위에 버튼이 있으므로 안내 문구를 빼고 목록을 아래로 내린다
-  if (!isTouch) ctx.fillText('K: 스킬 트리', canvas.width - 12, 22);
+  if (!isTouch) ctx.fillText('Tab: 증강·스탯 · K: 스킬 트리', canvas.width - 12, 22);
   const listTop = isTouch ? 90 : 44;
   owned.forEach((name, i) => ctx.fillText(`· ${name}`, canvas.width - 12, listTop + i * 18));
   ctx.textAlign = 'left';
