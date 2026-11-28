@@ -1,5 +1,5 @@
 // 타일 기반 레벨. '#' = 땅, '.' = 빈칸, 'P' = 플레이어 시작 위치, 'E' = 테스트 적(더미), 'c' = 돌격형 적, 'a' = 원거리형 적,
-// '=' = 한 방향 발판(위에서만 선다), 'D' = 다음 방으로 가는 문(적을 모두 잡으면 열림)
+// '=' = 한 방향 발판(위에서만 선다), 'C' = 상자, 'D' = 다음 방으로 가는 문(적을 모두 잡으면 열림)
 // 레벨 데이터는 src/data/levels/*.txt 에 있다.
 import { GAME } from './data/index.js';
 
@@ -14,12 +14,14 @@ export class World {
     this.height = rows.length;
     this.width = rows[0].length;
     this.spawn = { x: 0, y: 0 };
+    this.chests = []; // 상자 { x, y, w, h, opened } ('C' 타일, chest.js)
     this.doors = []; // 문 사각형 { x, y, w, h }
     this.enemySpawns = []; // 적 위치와 종류 { x, y, type } (글자는 game.json 의 enemyChars)
     rows.forEach((row, ty) => {
       [...row].forEach((ch, tx) => {
         const pos = { x: tx * GAME.tileSize, y: ty * GAME.tileSize };
         if (ch === 'P') this.spawn = pos;
+        else if (ch === 'C') this.chests.push({ ...pos, w: GAME.tileSize, h: GAME.tileSize, opened: false });
         else if (ch === 'D') this.doors.push({ ...pos, w: GAME.tileSize, h: GAME.tileSize });
         else if (GAME.enemyChars[ch]) this.enemySpawns.push({ ...pos, type: GAME.enemyChars[ch] }); // 'E' 더미, 'c' 돌격형 …
       });
