@@ -1,5 +1,6 @@
 // 스킬 선택 창(방 클리어 시)과 스킬 트리 창(K) 그리기
 import { GAME } from './data/index.js';
+import { isTag, drawTagChip, inRect, drawTagTooltip } from './tagUI.js';
 const W = 960, H = 540;
 
 function dim(ctx, alpha = 0.7) {
@@ -49,7 +50,7 @@ export function hitTestChoice(n, x, y) {
 // 호버 확대 애니메이션: 카드마다 배율(1 = 기본). 마우스를 올린 카드는 커지고 나머지는 그만큼 줄어 줄 전체 폭은 그대로
 let anim = { key: null, f: [] };
 
-export function drawChoicePanel(ctx, choices, selected, skillTree, room, heading = { title: `방 ${room} 클리어!`, sub: '스킬을 하나 고르세요' }, touch = false, hover = -1) {
+export function drawChoicePanel(ctx, choices, selected, skillTree, room, heading = { title: `방 ${room} 클리어!`, sub: '스킬을 하나 고르세요' }, touch = false, hover = -1, mouse = null) {
   dim(ctx);
   text(ctx, heading.title, W / 2, 110, { size: 30, bold: true, align: 'center' });
   text(ctx, heading.sub, W / 2, 145, { size: 18, color: '#cfd8e3', align: 'center' });
@@ -63,6 +64,7 @@ export function drawChoicePanel(ctx, choices, selected, skillTree, room, heading
   anim.f = anim.f.map((f, i) => f + (target(i) - f) * GAME.choiceHoverEase);
 
   // 줄 전체 폭(카드 폭 합 + 간격)은 고정, 카드 폭만 배율대로 나눠 왼쪽부터 놓는다
+  let tip = null; // 마우스가 올라간 태그 칩
   const total = n * cw + (n - 1) * CARD.gap;
   let cursor = W / 2 - total / 2;
   choices.forEach((s, i) => {
@@ -85,6 +87,13 @@ export function drawChoicePanel(ctx, choices, selected, skillTree, room, heading
     text(ctx, s.cornerLabel ?? (s.branchLabel ? `${s.branchLabel} ${s.tierLabel}단계` : skillTree.trees[s.tree].name), x + cw - 14, y + 28, { size: 13, color: s.cornerColor ?? '#78d6ff', align: 'right' });
     text(ctx, s.name, x + cw / 2, y + 82, { size: 22, bold: true, align: 'center', color: sel ? '#ffcc4d' : '#fff' });
     wrapText(ctx, s.description, x + cw / 2, y + 112, cw - 28, 19, { size: 14, color: '#cfd8e3' });
+    if (s.tag) { // 증강: 카드 아래에 #태그 (마우스를 올리면 공명 효과)
+      if (isTag(s.tag)) {
+        const r = drawTagChip(ctx, s.tag, x + cw / 2, y + 172, { size: 14, align: 'center' });
+        const m0 = mouse && { x: base.x + cw / 2 + (mouse.x - cx) / f, y: base.y + ch / 2 + (mouse.y - base.y - ch / 2) / f }; // 카드 확대 전 좌표로 되돌림
+        if (inRect({ x: x + cw / 2 - 40, y: r.y, w: 80, h: r.h }, m0, 4)) tip = s.tag;
+      } else text(ctx, `${s.tag}`, x + cw / 2, y + 172, { size: 13, color: '#8fa3bb', align: 'center' });
+    }
     if (s.requires.length) {
       const req = s.requires.map((r) => skillTree.byId[r].name).join(', ');
       text(ctx, `← ${req}`, x + cw / 2, y + 174, { size: 12, color: '#8fa3bb', align: 'center' });
@@ -92,6 +101,7 @@ export function drawChoicePanel(ctx, choices, selected, skillTree, room, heading
     ctx.restore();
   });
   text(ctx, touch ? '카드를 탭해서 고르고, 같은 카드를 한 번 더 탭하면 확정' : '카드에 마우스를 올리고 클릭하면 확정 · 1·2·3 또는 ←→ 로 고르고 Enter / Space / X 로 확정', W / 2, 430, { size: 14, color: '#8fa3bb', align: 'center' });
+  if (tip) drawTagTooltip(ctx, tip, mouse.x, mouse.y);
 }
 
 // 트리 화면의 노드 위치 계산 (그리기와 클릭 판정이 같이 쓴다). 트리는 가로로 나란히 놓는다

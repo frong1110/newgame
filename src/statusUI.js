@@ -2,6 +2,8 @@
 // 스탯 목록은 game.json 의 statusStats (label, path(player.stats 안의 경로), fmt: num|pct|sec, hideZero, when)
 import { GAME, PLAYER, AUGMENTS } from './data/index.js';
 
+import { isTag, drawTagChip, inRect, drawTagTooltip } from './tagUI.js';
+import { tagStage } from './tags.js';
 const W = 960, H = 540;
 
 function text(ctx, str, x, y, { size = 14, color = '#fff', bold = false, align = 'left' } = {}) {
@@ -37,7 +39,8 @@ function valueOf(row, player) {
   return { now: fmt(row.fmt, now), base: Math.abs(now - base) > 1e-9 ? fmt(row.fmt, base) : null, raw: now };
 }
 
-export function drawStatusPanel(ctx, player, skillTree) {
+export function drawStatusPanel(ctx, player, skillTree, mouse = null) {
+  let tip = null; // 마우스가 올라간 태그 { name, count }
   ctx.fillStyle = 'rgba(8,12,20,0.95)';
   ctx.fillRect(0, 0, W, H);
   text(ctx, '상태', W / 2, 46, { size: 26, bold: true, align: 'center' });
@@ -47,15 +50,21 @@ export function drawStatusPanel(ctx, player, skillTree) {
   text(ctx, '증강', 60, 112, { size: 18, bold: true, color: '#78d6ff' });
   const augs = skillTree.augments;
   if (!augs.length) text(ctx, '아직 증강이 없어요 (상자를 열면 얻어요)', 60, 145, { size: 14, color: '#8fa3bb' });
-  augs.slice(0, 9).forEach((a, i) => {
+  augs.slice(0, 8).forEach((a, i) => {
     const def = AUGMENTS.list.find((x) => x.id === a.id);
     const R = AUGMENTS.rarities[a.rarity];
     const y = 142 + i * 40;
     text(ctx, def.name, 60, y, { size: 16, bold: true });
-    text(ctx, `${def.tag} · ${R.name}`, 200, y, { size: 13, color: R.color });
+    let tx = 200;
+    if (isTag(def.tag)) {
+      const r = drawTagChip(ctx, def.tag, 200, y);
+      tx = r.x + r.w + 6;
+      if (inRect(r, mouse, 3)) tip = { name: def.tag, count: player.stats.tags[GAME.tagInfo[def.tag].key] };
+    } else { text(ctx, def.tag, 200, y, { size: 13, color: '#8fa3bb' }); tx = 200 + def.tag.length * 13 + 8; }
+    text(ctx, `· ${R.name}`, tx, y, { size: 13, color: R.color });
     text(ctx, def.text[a.rarity], 60, y + 18, { size: 13, color: '#cfd8e3' });
   });
-  if (augs.length > 9) text(ctx, `… 외 ${augs.length - 9}개`, 60, 142 + 9 * 40, { size: 13, color: '#8fa3bb' });
+  if (augs.length > 8) text(ctx, `… 외 ${augs.length - 8}개`, 60, 142 + 8 * 40, { size: 13, color: '#8fa3bb' });
 
   // 오른쪽: 현재 스탯 (기본값에서 달라진 것은 '기본 → 현재' 로 강조)
   text(ctx, '스탯', 500, 112, { size: 18, bold: true, color: '#78d6ff' });
@@ -71,8 +80,24 @@ export function drawStatusPanel(ctx, player, skillTree) {
     y += 24;
   }
 
+  // 태그 합계: #태그 개수와 공명 단계 (마우스를 올리면 효과)
+  text(ctx, '태그', 60, 478, { size: 14, bold: true, color: '#78d6ff' });
+  let tgx = 110;
+  for (const name of Object.keys(GAME.tagInfo)) {
+    if (name === '_doc') continue;
+    const n = player.stats.tags[GAME.tagInfo[name].key];
+    if (!n) continue;
+    const r = drawTagChip(ctx, name, tgx, 478);
+    const st = tagStage(player, GAME.tagInfo[name].key);
+    text(ctx, `${n}${st >= 0 ? ` (${st + 1}단계)` : ''}`, r.x + r.w + 2, 478, { size: 13, color: '#cfd8e3' });
+    if (inRect(r, mouse, 3)) tip = { name, count: n };
+    tgx += r.w + 74;
+  }
+  if (tgx === 110) text(ctx, '없음', 110, 478, { size: 13, color: '#8fa3bb' });
+
   // 아래: 보유 스킬(갈래) 한 줄
   const skills = [...skillTree.owned].map((id) => skillTree.byId[id].name);
   text(ctx, '스킬', 60, 500, { size: 14, bold: true, color: '#78d6ff' });
   text(ctx, skills.length ? skills.join(' · ') : '없음', 110, 500, { size: 13, color: '#cfd8e3' });
+  if (tip) drawTagTooltip(ctx, tip.name, mouse.x, mouse.y, tip.count);
 }

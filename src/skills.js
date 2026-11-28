@@ -153,7 +153,7 @@ export class SkillTree {
     return pool.slice(0, SKILLS.choiceCount).map((a) => {
       const rarity = rollRarity();
       const R = AUGMENTS.rarities[rarity];
-      return { id: `aug:${a.id}`, augment: true, augmentId: a.id, rarity, name: a.name, description: a.text[rarity], cornerLabel: `${a.tag} · ${R.name}`, cornerColor: R.color, requires: [] };
+      return { id: `aug:${a.id}`, augment: true, augmentId: a.id, rarity, name: a.name, description: a.text[rarity], cornerLabel: R.name, tag: a.tag, cornerColor: R.color, requires: [] };
     });
   }
 

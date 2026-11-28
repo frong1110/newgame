@@ -245,3 +245,7 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 - 연료 영웅: 화상(`status.burn`) 적 피해 100 → 130. 사냥꾼의 촉 영웅: 체력 40% 적 100 → 130.
 - 치명타 확률(`tagEffects.critChance(enemy)`): 정전기 영웅은 `status.shock`>0 일 때 0.2, 동상은 `slowStacks`>0 일 때, 끝맺음은 체력 25% 이하일 때. `Math.random=()=>0` 이면 피해 10 → 15(`critMul`).
 - 포획자 영웅: `specialCooldownTimer`·`dashCooldownTimer` 3 → 1 (`chainTimer`>0 인 적 처치 시). 갈증: `tagEffects.execute(e, 0)` 후 `thirstTimer`=3, `attackSpeedMul`=1.2. 장작 영웅: 화상 적이 죽으면 120px 안 적에게 화상.
+
+## 태그 공명·표기 (0.7.3)
+- 발동: `tagEffects.rng=()=>0` 로 고정하고 전류 증강 1개(`addAugment('current',0)`) 상태에서 적이 몸통 거리(휘두르기 1타 몸통, 끝부분 아님)일 때 X 로 치면 `enemy.status.shock`>0 (몸통 적중 `bodyHit`). 끝부분 거리에서도 마찬가지. 불·얼음도 같은 방식.
+- 표기: Tab 창 증강 옆 `#번개` 에 마우스를 올리면 툴팁(보유 개수, 도달한 단계는 밝게). 상자 선택 카드 아래 `#태그` 위에서도 툴팁(카드를 올린 채로).

@@ -169,9 +169,9 @@ function render() {
 function renderOverlay() {
   if (isTouch) setTouchPanelOpen(S.mode !== 'play');
   canvas.style.cursor = S.mode === 'choice' && S.hoverIdx >= 0 ? 'pointer' : ''; // 카드 위에서는 손가락 커서
-  if (S.mode === 'choice') drawChoicePanel(ctx, S.choices, S.selected, skillTree, S.room, S.chestChoice ? S.choiceHeading : undefined, isTouch, S.hoverIdx);
+  if (S.mode === 'choice') drawChoicePanel(ctx, S.choices, S.selected, skillTree, S.room, S.chestChoice ? S.choiceHeading : undefined, isTouch, S.hoverIdx, hudMouse());
   else if (S.mode === 'intro') drawStageIntro(ctx, canvas, S.intro);
-  else if (S.mode === 'status') drawStatusPanel(ctx, player, skillTree);
+  else if (S.mode === 'status') drawStatusPanel(ctx, player, skillTree, hudMouse());
   else if (S.mode === 'tree') drawTreePanel(ctx, skillTree, skillTree.orderedIds(S.treePage)[S.treeCursor], S.treePage);
 }
 
