@@ -7,6 +7,8 @@
     { "id": "dash", "name": "대시", "key": "Shift", "desc": "짧게 돌진한다(무적). 사슬 대시 스킬이 있으면 사슬을 걸어 날아간다." }
   ],
   "stageStartPicks": 1,
+  "choiceHoverGrow": 0.12,
+  "choiceHoverEase": 0.25,
   "stageIntroTime": 2.2,
   "stageMenu": [
     { "id": "stage1", "name": "버려진 감옥", "sub": "1스테이지" },

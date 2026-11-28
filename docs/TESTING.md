@@ -222,3 +222,6 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 ## main.js 분리 확인 (0.6.15)
 - 구조 변경이라 회귀 재생을 정리 **전·후** 돌려 `node tests/compare.cjs <전> <후>` 가 '완전히 같음'(804프레임)인지 확인. 회귀 재생(`?level=level1`)은 메뉴·방 진행을 거치지 않으므로 그쪽은 시나리오로 따로 확인: 메뉴 시작 → 배너 → 갈래 선택 → 고르기 → R 처음부터(다시 선택), 상자 열기·잠긴 문, 선택 창 터치 탭, 첫 방 고정·나머지 섞임, K 스킬 트리 배우기, 문 없는 맵의 방 클리어, Esc 로 메뉴.
 - 공유 상태는 `import { S } from './gameState.js'`. 새 화면·상태를 추가하면 `S` 에 넣고 `run.js`/`screens.js` 에서 다룬다(`main.js` 는 350줄 이하로 유지).
+
+## 선택 창 마우스 호버·클릭 (0.6.16)
+- 메뉴에서 시작 → 갈래 선택 창에서 `page.mouse.move` 로 카드 위에 올리면 `__game.hoverIdx`·`selected` 가 그 카드, 캔버스 커서 'pointer', 올린 카드가 커지고 나머지가 줄어듦(스크린샷으로 줄 전체 폭 105~855 가 그대로인지 확인). 카드 사이 빈틈이면 `hoverIdx`=-1. 한 번 `page.mouse.click` 이면 바로 확정(스킬 +1, 'play'). 터치(`page.touchscreen.tap`)는 두 번 탭 필요.
