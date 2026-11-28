@@ -15,7 +15,7 @@ export function drawHUD(ctx, canvas, { player, enemies, skillTree, room, isTouch
   ctx.fillText(`room: ${room}   enemies: ${enemies.filter((e) => e.alive).length}/${enemies.length}`, 12, 94);
 
   const tg = player.stats.tags;
-  if (tg && Object.values(tg).some((n) => n > 0)) ctx.fillText(`태그: ${Object.entries(tg).filter(([, n]) => n > 0).map(([k, n]) => `${TAG_NAMES[k]}${n}`).join(' ')}`, 12, 130);
+  if (tg && Object.values(tg).some((n) => n > 0)) ctx.fillText(`태그: ${Object.entries(tg).filter(([, n]) => n > 0).map(([k, n]) => `#${TAG_NAMES[k]}${n}`).join(' ')}`, 12, 130);
 
   if (DIFFICULTY.level > 0) ctx.fillText(`난이도: ${DIFFICULTY.levels[DIFFICULTY.level].name}`, 12, 148);
 
@@ -24,7 +24,9 @@ export function drawHUD(ctx, canvas, { player, enemies, skillTree, room, isTouch
   // 터치 모드에서는 오른쪽 위에 버튼이 있으므로 안내 문구를 빼고 목록을 아래로 내린다
   if (!isTouch) ctx.fillText('Tab: 증강·스탯 · K: 스킬 트리', canvas.width - 12, 22);
   const listTop = isTouch ? 90 : 44;
-  owned.forEach((name, i) => ctx.fillText(`· ${name}`, canvas.width - 12, listTop + i * 18));
+  const MAX_LIST = 10; // 많이 모으면 화면을 덮으므로 줄임 (전체는 Tab 창)
+  owned.slice(0, MAX_LIST).forEach((name, i) => ctx.fillText(`· ${name}`, canvas.width - 12, listTop + i * 18));
+  if (owned.length > MAX_LIST) ctx.fillText(`… 외 ${owned.length - MAX_LIST}개 (Tab)`, canvas.width - 12, listTop + MAX_LIST * 18);
   ctx.textAlign = 'left';
 }
 

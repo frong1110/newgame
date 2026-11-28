@@ -163,7 +163,7 @@ function render() {
   player.draw(ctx, view);
   effects.drawOver(ctx, view);
   drawHUD(ctx, canvas, { player, enemies, skillTree, room: S.room, isTouch });
-  drawHudSlots(ctx, canvas, player, isTouch ? null : hudMouse(), isTouch);
+  drawHudSlots(ctx, canvas, player, isTouch || S.mode !== 'play' ? null : hudMouse(), isTouch); // 창이 열려 있으면 슬롯 툴팁을 끔
 }
 
 function renderOverlay() {

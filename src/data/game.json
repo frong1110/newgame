@@ -36,8 +36,8 @@
     {"label": "빙결 시간 보너스", "path": "freezeTimeBonus", "fmt": "sec", "hideZero": true},
     {"label": "둔화 강도 보너스", "path": "slowBonus", "fmt": "pct", "hideZero": true},
     {"label": "묶인 적 처치 시 쿨타임 감소", "path": "captorCut", "fmt": "sec", "hideZero": true},
-    {"label": "체력 절반 이하 적 추가 피해", "path": "huntDamageBonus", "fmt": "pct", "hideZero": true},
-    {"label": "체력 25% 이하 적 치명타 확률", "path": "finisherCrit", "fmt": "pct", "hideZero": true},
+    {"label": "절반 이하 적 추가 피해", "path": "huntDamageBonus", "fmt": "pct", "hideZero": true},
+    {"label": "25% 이하 적 치명타 확률", "path": "finisherCrit", "fmt": "pct", "hideZero": true},
     {"label": "처형 후 공격 속도", "path": "thirstSpeed", "fmt": "pct", "hideZero": true},
     {"label": "이동 속도", "path": "moveSpeed", "fmt": "num"},
     {"label": "점프 횟수", "path": "maxJumps", "fmt": "num"}
