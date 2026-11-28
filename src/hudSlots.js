@@ -2,10 +2,11 @@
 // 칸마다 아이콘, 오른쪽 아래 키, 재사용 대기 중에는 어두운 부채꼴과 남은 초, 마우스를 올리면 툴팁(이름·키·설명·쿨타임).
 //   공격: 짧게 누르면 기본 공격(쿨타임 없음). 회전 차지 스킬이 있으면 차징 공격을 쓴 뒤 chargeCooldown 동안 슬롯에 쿨타임, 차지 중엔 칸 아래에 게이지
 //   당기기: pullChain.cooldown. 대시: 사슬 대시면 충전 수 배지(왼쪽 위)와, 충전이 0일 때만 부채꼴·숫자
+// 슬롯 바로 아래에 체력 하트 줄(최대 체력 칸 수, 남은 체력만큼 빨강)
 // 이름·키·설명은 game.json 의 hudSlots, 쿨타임은 플레이어 수치에서 읽는다.
 import { GAME } from './data/index.js';
 
-const SIZE = 60, GAP = 14, BOTTOM = 22, LEFT = 16, TOUCH_CSS_SIZE = 48; // 터치 기기는 방향 패드 오른쪽의 바닥 빈 공간에 놓는다
+const SIZE = 60, GAP = 14, BOTTOM = 22, LEFT = 16, TOUCH_CSS_SIZE = 48, HEART = 16, HEART_GAP = 4; // 하트는 슬롯 바로 아래 // 터치 기기는 방향 패드 오른쪽의 바닥 빈 공간에 놓는다
 
 // 슬롯 위치. PC: 왼쪽 아래. 터치: 방향 패드(DOM)의 오른쪽, 패드 바닥에 맞춰 (캔버스는 화면에 맞게 줄어들므로 화면 픽셀 → 캔버스 좌표로 바꾼다)
 function layout(canvas, isTouch) {
@@ -19,7 +20,32 @@ function layout(canvas, isTouch) {
     x0 = (pr.right - cr.left) * k + 14 * k;
     bottom = (cr.bottom - pr.bottom) * k + 4 * k;
   }
-  return GAME.hudSlots.map((s, i) => ({ ...s, size, x: x0 + i * (size + GAP * (size / SIZE)), y: canvas.height - bottom - size }));
+  const sc = size / SIZE; // 터치는 슬롯이 작아지므로 하트도 같은 비율로
+  const heart = { x: x0, size: HEART * sc, gap: HEART_GAP * sc, y: canvas.height - bottom - HEART * sc };
+  const lift = HEART * sc + 6 * sc; // 하트 줄만큼 슬롯을 위로 올린다
+  const slots = GAME.hudSlots.map((s, i) => ({ ...s, size, x: x0 + i * (size + GAP * sc), y: canvas.height - bottom - size - lift }));
+  return { slots, heart };
+}
+
+// 하트 하나 (x, y 는 왼쪽 위, s 는 한 변). full 이면 빨강, 아니면 속이 빈 어두운 하트
+function drawHeart(ctx, x, y, s, full) {
+  const cx = x + s / 2;
+  ctx.beginPath();
+  ctx.moveTo(cx, y + s * 0.9);
+  ctx.bezierCurveTo(x - s * 0.15, y + s * 0.5, x + s * 0.1, y - s * 0.05, cx, y + s * 0.3);
+  ctx.bezierCurveTo(x + s * 0.9, y - s * 0.05, x + s * 1.15, y + s * 0.5, cx, y + s * 0.9);
+  ctx.closePath();
+  ctx.fillStyle = full ? '#e84a5f' : 'rgba(255,255,255,0.08)';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = full ? '#ffb3bd' : 'rgba(255,255,255,0.4)';
+  ctx.stroke();
+}
+
+// 체력 하트 줄: 최대 체력 칸 수만큼, 남은 체력만큼 빨갛게 (사망은 아직 없어 0 에서 멈춤)
+function drawHearts(ctx, heart, player) {
+  const max = player.stats.maxHp;
+  for (let i = 0; i < max; i++) drawHeart(ctx, heart.x + i * (heart.size + heart.gap), heart.y, heart.size, i < player.hp);
 }
 
 // 슬롯 하나의 현재 상태 { cd(남은 초), total(전체 초), gauge(0~1 또는 null), badge(숫자 또는 null), dim, active, extra(툴팁 쿨타임 줄) }
@@ -117,7 +143,9 @@ export function trackHudMouse(canvas) {
 // mouse: 캔버스 좌표의 마우스 위치(없으면 null) — 칸 위면 툴팁을 그린다
 export function drawHudSlots(ctx, canvas, player, mouse, isTouch = false) {
   let hovered = null;
-  for (const s of layout(canvas, isTouch)) {
+  const { slots, heart } = layout(canvas, isTouch);
+  drawHearts(ctx, heart, player);
+  for (const s of slots) {
     const st = stateOf(s.id, player);
     const f = s.size / SIZE; // 터치는 슬롯 크기가 다르므로 60px 기준으로 그린 것을 확대·축소
     ctx.save();

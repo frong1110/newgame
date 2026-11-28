@@ -20,6 +20,7 @@ export function doorsOpen() { return enemiesCleared() && S.world.chests.every((c
 
 // 맵·적을 제자리에서 바꾼다 (다른 모듈이 enemies 배열을 들고 있어서 새로 만들지 않음)
 export function loadMap(rows) {
+  S.player.roomHeals = 0; // 방마다 흡혈 횟수 새로
   S.world.load(rows);
   S.enemies.length = 0;
   S.enemies.push(...S.world.enemySpawns.map((pos) => new Enemy(pos.type, pos)));
@@ -79,6 +80,7 @@ export function resetRun() {
   S.room = 1;
   if (S.roomList && S.introEnabled) S.roomList = stageRoomOrder(GAME.stages[S.stageEntry.id], GAME.stageFirstRoom[S.stageEntry.id]); // 처음부터 다시: 나머지 순서를 새로 섞음
   S.world.chests.forEach((c) => { c.opened = false; });
+  S.player.roomHeals = 0;
   if (S.roomList) loadRoom(0);
   S.player.respawn(S.world.spawn.x, S.world.spawn.y);
   S.enemies.forEach((e) => e.reset());
@@ -100,6 +102,7 @@ function nextRoom() {
   else {
     S.enemies.forEach((e) => e.reset());
     S.world.chests.forEach((c) => { c.opened = false; });
+    S.player.roomHeals = 0;
   }
   showIntro();
 }

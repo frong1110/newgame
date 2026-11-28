@@ -20,6 +20,8 @@
     {"label": "당기기 재사용 대기", "path": "pullChain.cooldown", "fmt": "sec"},
     {"label": "차징 공격 재사용 대기", "path": "chainWeapon.chargeCooldown", "fmt": "sec", "when": "charge"},
     {"label": "처치 시 체력 회복", "path": "healOnKill", "fmt": "num", "hideZero": true},
+    {"label": "처치 시 회복 확률", "path": "healChance", "fmt": "pct", "hideZero": true},
+    {"label": "방당 회복 횟수 상한", "path": "healRoomCap", "fmt": "num", "hideZero": true},
     {"label": "피격 후 무적 시간", "path": "hurt.invincibleTime", "fmt": "sec"},
     {"label": "속박된 적 추가 피해", "path": "bindDamageBonus", "fmt": "pct", "hideZero": true},
     {"label": "속박 시간 보너스", "path": "bindTimeBonus", "fmt": "sec", "hideZero": true},

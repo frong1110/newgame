@@ -235,3 +235,7 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 ## 상태 창 (0.6.18)
 - 플레이 중 `keyboard.press('Tab')` → `__game.mode`='status', 이동 키를 눌러도 `player.x` 가 안 변함(정지). Tab 또는 Esc → 'play'(Esc 가 메뉴로 가지 않음). 증강·스킬을 배운 뒤 열면 왼쪽 증강 목록, 오른쪽 스탯이 `기본 → 현재` 로 표시(예: 대시 재사용 3초 → 1.8초, 사슬 대시 충전 시간 3 × 0.7 × 0.6 = 1.26초).
 - 모바일(`?touch=1`, 844×390): `button[data-key="Tab"]`('정보')을 탭하면 열리고 한 번 더 탭하면 닫힘.
+
+## 흡혈·체력 하트 (0.7.1)
+- 흡혈(`addAugment('vampire', r)`): `healOnKill`=1/2/3, `healChance`=0.15, `healRoomCap`=3. 같은 상태에서 6000번 처치하면 회복 비율 ≈ 0.15. `Math.random=()=>0` 로 고정하고 5번 처치하면 3번만 회복(`roomHeals`), 방이 바뀌면(`loadMap`) 0 으로. 적 `stats.minion=true` 이면 회복 없음.
+- 체력: 처음 `player.hp`=7/`maxHp`=7, 10번 피격해도 0 에서 멈추고 모드는 'play' 그대로(죽음 없음). 하단 슬롯 아래 하트 7개 — 남은 체력만큼 빨강(스크린샷으로 4/7 등 확인), 터치(`?touch=1`)에서도 슬롯 아래·이동 패드와 겹치지 않음.

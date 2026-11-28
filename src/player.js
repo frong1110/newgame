@@ -18,6 +18,7 @@ export class Player {
   constructor(x, y, stats = PLAYER) {
     // 스킬로 바뀐 수치를 쓰기 위해 PLAYER 대신 this.stats 를 읽는다
     this.stats = stats;
+    this.roomHeals = 0; // 이 방에서 흡혈로 회복한 횟수 (방이 바뀌면 0)
     this.hp = stats.maxHp; // 체력 (처치 시 회복 증강 '흡혈'과 연결. 피격 피해는 hurt.damage, 사망·게임오버는 아직 없음)
     this.w = PLAYER.width;
     this.h = PLAYER.height;
@@ -270,10 +271,14 @@ export class Player {
     return true;
   }
 
-  // 적을 처치했을 때 (Enemy.die 가 부른다): 흡혈 증강 — 처치 시 체력 회복
-  onKill() {
-    const h = this.stats.healOnKill;
-    if (h > 0) this.hp = Math.min(this.stats.maxHp, this.hp + h);
+  // 적을 처치했을 때 (Enemy.die 가 부른다): 흡혈 증강 — 일반 몬스터 처치 시 healChance 확률로 체력 healOnKill 회복,
+  // 방(맵)마다 최대 healRoomCap 번, 졸개·소환물(enemy.stats.minion)은 제외 (설계안 '흡혈')
+  onKill(enemy) {
+    const s = this.stats;
+    if (s.healOnKill <= 0 || enemy?.stats?.minion || this.roomHeals >= s.healRoomCap) return;
+    if (Math.random() >= s.healChance) return;
+    this.roomHeals++;
+    this.hp = Math.min(s.maxHp, this.hp + s.healOnKill);
   }
 
   hurt(fromDir) {
