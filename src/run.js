@@ -1,0 +1,198 @@
+// 런 진행: 스테이지 시작·처음부터·방 전환·이름 배너, 스테이지 시작 갈래 선택, 선택 창, 상자, 문.
+// 공유 상태는 gameState.js 의 S. main.js 가 매 프레임 필요한 함수를 부른다.
+import { GAME, LEVELS, SKILLS } from './data/index.js';
+import { S, applySkills } from './gameState.js';
+import { Input } from './input.js';
+import { Enemy } from './enemy.js';
+import { overlaps } from './physics.js';
+import { playSfx } from './audio.js';
+import { hitTestChoice } from './skillUI.js';
+import { chestInReach, chestChoices } from './chest.js';
+import { stageRoomOrder } from './random.js';
+
+// ---- 적·문 상태 ----
+
+export function enemiesCleared() { return S.enemies.every((e) => !e.alive); }
+// 문은 적을 모두 처치하고, 방에 상자가 있으면 그 상자도 열어야 열린다
+export function doorsOpen() { return enemiesCleared() && S.world.chests.every((c) => c.opened); }
+
+// ---- 방 불러오기 ----
+
+// 맵·적을 제자리에서 바꾼다 (다른 모듈이 enemies 배열을 들고 있어서 새로 만들지 않음)
+export function loadMap(rows) {
+  S.world.load(rows);
+  S.enemies.length = 0;
+  S.enemies.push(...S.world.enemySpawns.map((pos) => new Enemy(pos.type, pos)));
+}
+
+function loadRoom(i) {
+  S.roomIndex = i;
+  loadMap(LEVELS[S.roomList[i]]);
+}
+
+// 스테이지 이름(큰 제목) + 맵 이름(작은 소제목) 배너. 배너 동안 적·플레이어는 멈춘다 (갑작스러운 공격 방지)
+// 스테이지를 시작할 때와 다음 방으로 넘어갈 때마다 띄운다. 방 조각 목록이면 소제목은 그 방의 이름(game.json roomNames)
+function showIntro() {
+  if (!S.introEnabled) { S.mode = 'play'; return; }
+  const sub = S.roomList ? GAME.roomNames[S.roomList[S.roomIndex]] : S.stageEntry.sub;
+  S.intro = { name: S.stageEntry.name, sub, t: GAME.stageIntroTime, total: GAME.stageIntroTime };
+  S.mode = 'intro';
+}
+
+// 배너 시간을 흘려 보낸다. 끝나면 플레이로 (스테이지 시작 갈래 선택이 남았으면 선택 창)
+export function updateIntro(dt) {
+  S.intro.t -= dt;
+  if (S.intro.t <= 0) {
+    S.mode = 'play';
+    if (S.stagePicks > 0) openStagePick(); // 배너가 끝나면 스테이지 시작 갈래 선택
+  }
+}
+
+// ---- 스테이지·판 시작 ----
+
+// 고른 스테이지로 새 판을 시작하고, 배너를 띄운다
+export function startStage(i) {
+  const s = GAME.stageMenu[i];
+  S.stageEntry = s;
+  S.introEnabled = true;
+  S.roomList = GAME.stages[s.id] ? stageRoomOrder(GAME.stages[s.id], GAME.stageFirstRoom[s.id]) : null; // 첫 방은 고정, 나머지 순서는 판마다 무작위
+  S.roomIndex = 0;
+  S.skillTree.reset();
+  applySkills();
+  loadMap(S.roomList ? LEVELS[S.roomList[0]] : LEVELS[s.id]);
+  S.player.respawn(S.world.spawn.x, S.world.spawn.y);
+  S.projectiles.list = [];
+  S.bindPull.state = null;
+  S.room = 1;
+  S.clearTimer = -1;
+  S.snapCamera();
+  S.stagePicks = S.roomList ? GAME.stageStartPicks : 0; // 방 조각으로 이어지는 실제 스테이지만 (테스트 맵 제외)
+  showIntro();
+}
+
+// 한 판 초기화 (죽음 대신 R). 스킬도 모두 사라진다
+export function resetRun() {
+  S.skillTree.reset();
+  applySkills();
+  S.room = 1;
+  if (S.roomList && S.introEnabled) S.roomList = stageRoomOrder(GAME.stages[S.stageEntry.id], GAME.stageFirstRoom[S.stageEntry.id]); // 처음부터 다시: 나머지 순서를 새로 섞음
+  S.world.chests.forEach((c) => { c.opened = false; });
+  if (S.roomList) loadRoom(0);
+  S.player.respawn(S.world.spawn.x, S.world.spawn.y);
+  S.enemies.forEach((e) => e.reset());
+  S.projectiles.list = [];
+  S.bindPull.state = null;
+  S.room = 1;
+  S.clearTimer = -1;
+  S.mode = 'play';
+  if (S.introEnabled && S.roomList) {
+    S.stagePicks = GAME.stageStartPicks; // 처음부터 다시 하면 스테이지 시작 갈래 선택도 다시
+    openStagePick();
+  }
+}
+
+function nextRoom() {
+  S.room++;
+  // 방 조각 목록이면 다음 조각을 불러옴 (끝나면 처음으로. 스테이지 종료 연출은 아직 없음)
+  if (S.roomList) loadRoom((S.roomIndex + 1) % S.roomList.length);
+  else {
+    S.enemies.forEach((e) => e.reset());
+    S.world.chests.forEach((c) => { c.opened = false; });
+  }
+  showIntro();
+}
+
+// ---- 선택 창 ----
+
+// 선택 창을 연다. heading 이 있으면 상자·스테이지 시작 선택(고른 뒤 플레이로 돌아감), 없으면 방 클리어 선택(고른 뒤 다음 방)
+function openChoice(choices, heading) {
+  S.choices = choices;
+  S.choiceHeading = heading ?? null;
+  S.selected = 0;
+  S.lastTapped = -1;
+  S.chestChoice = !!heading;
+  S.mode = 'choice';
+}
+
+// 스테이지 시작 갈래 선택 (설계안 '런 진행·갈래 선택 규칙'): 스테이지가 시작될 때마다 무기 갈래를 하나 골라 그 갈래의 다음 단계를 받는다
+function openStagePick() {
+  const c = S.skillTree.branchChoices();
+  if (!c.length) { S.stagePicks = 0; S.mode = 'play'; return; }
+  openChoice(c, { title: '갈래 선택', sub: '무기 갈래를 하나 고르세요 (그 갈래의 다음 단계를 받아요)' });
+}
+
+function pickSkill(i) {
+  const s = S.choices[i];
+  if (!s) return;
+  S.skillTree.learn(s.id);
+  applySkills();
+  if (S.stagePicks > 0 && --S.stagePicks > 0) return openStagePick(); // 이번 스테이지 시작에 고를 갈래가 더 남음
+  if (S.chestChoice) {
+    S.chestChoice = false;
+    S.mode = 'play';
+  } else nextRoom();
+}
+
+export function updateChoice() {
+  // 터치·마우스: 카드를 탭하면 선택 표시, 같은 카드를 한 번 더 탭하면 확정 (실수로 누르는 것을 막음)
+  if (S.pendingClick) {
+    const i = hitTestChoice(S.choices.length, S.pendingClick.x, S.pendingClick.y);
+    S.pendingClick = null;
+    if (i >= 0) {
+      if (i === S.selected && S.lastTapped === i) return pickSkill(i);
+      S.selected = i;
+      S.lastTapped = i;
+    }
+  }
+  const n = S.choices.length;
+  for (let i = 0; i < n; i++) if (Input.wasPressed(`Digit${i + 1}`)) return pickSkill(i);
+  if (Input.wasPressed('ArrowLeft')) S.selected = (S.selected + n - 1) % n;
+  if (Input.wasPressed('ArrowRight')) S.selected = (S.selected + 1) % n;
+  if (['Enter', 'Space', 'KeyX'].some((k) => Input.wasPressed(k))) pickSkill(S.selected);
+}
+
+// ---- 상자·문·방 클리어 ----
+
+// 상자(chest.js): 적을 모두 처치한 방에서 상자 위에 서서 ↑ 를 누르면 열려 증강 3택1 창이 뜬다 (문은 상자를 열어야 열림)
+export function tryOpenChest() {
+  const c = chestInReach(S.world, S.player);
+  if (!c || !enemiesCleared() || !Input.wasPressed('ArrowUp')) return;
+  c.opened = true;
+  S.effects.addTipHit(c.x + c.w / 2, c.y);
+  playSfx('tipHit');
+  const r = chestChoices(S.skillTree); // 없으면 빈 상자
+  if (r) openChoice(r.choices, r.heading);
+}
+
+// 문이 있는 맵: 적을 모두 잡고 상자를 열면 문이 열리고, 열린 문에 닿으면 다음 방
+function updateDoors() {
+  if (!doorsOpen()) return;
+  const p = S.player;
+  const b = { x: p.x, y: p.y, w: p.w, h: p.h };
+  if (S.world.doors.some((d) => overlaps(b, d))) {
+    nextRoom();
+    p.respawn(S.world.spawn.x, S.world.spawn.y);
+    S.snapCamera(); // 새 방의 시작 위치로 카메라를 바로 맞춤
+    S.projectiles.list = [];
+    S.bindPull.state = null;
+  }
+}
+
+export function updateRoomClear(dt) {
+  if (S.world.doors.length) return updateDoors();
+  if (S.clearTimer < 0) {
+    if (S.enemies.every((e) => !e.alive)) S.clearTimer = SKILLS.roomClearDelay;
+    return;
+  }
+  S.clearTimer -= dt;
+  if (S.clearTimer > 0) return;
+  S.clearTimer = -1;
+  // 프로토타입에서는 스킬을 트리 화면(K)에서 직접 고르므로 선택 창을 끌 수 있다 (skills.json pickOnRoomClear)
+  if (!SKILLS.pickOnRoomClear) return nextRoom();
+  const c = S.skillTree.randomChoices();
+  S.choices = c;
+  S.selected = 0;
+  S.lastTapped = -1;
+  if (c.length) S.mode = 'choice';
+  else nextRoom(); // 더 배울 스킬이 없으면 바로 다음 방
+}
