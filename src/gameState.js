@@ -30,7 +30,9 @@ export const S = {
   choiceHeading: null, // 상자·스테이지 시작 선택 창의 제목 { title, sub }
   chestChoice: false, // 선택 창이 상자·스테이지 시작 선택에서 열린 것이면 true (고른 뒤 다음 방으로 넘어가지 않고 플레이로 돌아감)
   selected: 0,
-  lastTapped: -1, // 선택 창에서 방금 탭한 카드 (한 번 더 탭하면 확정)
+  lastTapped: -1, // 선택 창에서 방금 탭한 카드 (터치는 한 번 더 탭하면 확정)
+  hoverIdx: -1, // 선택 창에서 마우스를 올린 카드 (커지는 효과, 없으면 -1)
+  getMouse: () => null, // 캔버스 좌표의 마우스 위치를 돌려주는 함수 (main.js 가 채움)
 
   // 메뉴·트리 화면
   menuPage: 'title', // 'title' | 'select'

@@ -54,19 +54,21 @@ const bindPull = new BindPull(player, enemies, effects, hitstop); // 결박 갈�
 player.bindPull = bindPull;
 const tagEffects = new TagEffects(player, enemies, effects, hitstop); // 태그 공명 효과 (번개·불·얼음·구속·처형)
 
+const hudMouse = trackHudMouse(canvas); // 마우스 위치 (하단 HUD 툴팁, 선택 창 호버)
+
 // 공유 상태: 주소에 ?level= 이 있으면 메뉴 없이 바로 시작 (회귀 재생·테스트용)
 Object.assign(S, {
   mode: levelParam ? 'play' : 'menu',
   canvas, world, player, enemies, skillTree, projectiles, bindPull, effects,
   snapCamera: () => updateCamera(1 / GAME.cameraFollow), // 배율 1 = 플레이어 위치로 바로 맞춤
+  getMouse: hudMouse,
   roomList,
   stageEntry: GAME.stageMenu.find((s) => s.id === (levelParam ?? 'bind')) ?? { name: levelParam, sub: '' },
 });
 
-const hudMouse = trackHudMouse(canvas); // 하단 HUD 툴팁용 마우스 위치
 canvas.addEventListener('click', (e) => {
   const r = canvas.getBoundingClientRect();
-  S.pendingClick = { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
+  S.pendingClick = { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height, touch: e.pointerType === 'touch' };
 });
 
 // ---- 한 프레임 진행 ----
@@ -159,7 +161,8 @@ function render() {
 
 function renderOverlay() {
   if (isTouch) setTouchPanelOpen(S.mode !== 'play');
-  if (S.mode === 'choice') drawChoicePanel(ctx, S.choices, S.selected, skillTree, S.room, S.chestChoice ? S.choiceHeading : undefined, isTouch);
+  canvas.style.cursor = S.mode === 'choice' && S.hoverIdx >= 0 ? 'pointer' : ''; // 카드 위에서는 손가락 커서
+  if (S.mode === 'choice') drawChoicePanel(ctx, S.choices, S.selected, skillTree, S.room, S.chestChoice ? S.choiceHeading : undefined, isTouch, S.hoverIdx);
   else if (S.mode === 'intro') drawStageIntro(ctx, canvas, S.intro);
   else if (S.mode === 'tree') drawTreePanel(ctx, skillTree, skillTree.orderedIds(S.treePage)[S.treeCursor], S.treePage);
 }
@@ -188,7 +191,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 if (import.meta.env.DEV) {
   window.__game = {
     playSfx, player, enemies, world, effects, skillTree, Input, projectiles, bindPull, tagEffects,
-    get mode() { return S.mode; }, get roomOrder() { return S.roomList; }, get room() { return S.room; }, get choices() { return S.choices; },
+    get mode() { return S.mode; }, get roomOrder() { return S.roomList; }, get room() { return S.room; }, get choices() { return S.choices; }, get hoverIdx() { return S.hoverIdx; }, get selected() { return S.selected; },
     get hitstop() { return hitstop.t; },
     // 자동 테스트용: 실시간 루프를 멈추고 고정 시간 간격으로 n 번 진행 (같은 입력이면 항상 같은 결과)
     pause(on = true) { devPaused = on; },

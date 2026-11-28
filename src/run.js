@@ -110,6 +110,7 @@ function openChoice(choices, heading) {
   S.choiceHeading = heading ?? null;
   S.selected = 0;
   S.lastTapped = -1;
+  S.hoverIdx = -1;
   S.chestChoice = !!heading;
   S.mode = 'choice';
 }
@@ -134,11 +135,21 @@ function pickSkill(i) {
 }
 
 export function updateChoice() {
-  // 터치·마우스: 카드를 탭하면 선택 표시, 같은 카드를 한 번 더 탭하면 확정 (실수로 누르는 것을 막음)
+  const n0 = S.choices.length;
+  // 마우스를 올린 카드는 선택 표시를 가져가고 커진다 (올린 카드가 바뀔 때만 — 그 뒤에는 키보드로도 고를 수 있음)
+  const m = S.getMouse();
+  const h = m ? hitTestChoice(n0, m.x, m.y) : -1;
+  if (h !== S.hoverIdx) {
+    S.hoverIdx = h;
+    if (h >= 0) S.selected = h;
+  }
   if (S.pendingClick) {
-    const i = hitTestChoice(S.choices.length, S.pendingClick.x, S.pendingClick.y);
+    const click = S.pendingClick;
+    const i = hitTestChoice(n0, click.x, click.y);
     S.pendingClick = null;
     if (i >= 0) {
+      if (!click.touch) return pickSkill(i); // 마우스: 한 번 클릭으로 확정
+      // 터치: 카드를 탭하면 선택 표시, 같은 카드를 한 번 더 탭하면 확정 (실수로 누르는 것을 막음)
       if (i === S.selected && S.lastTapped === i) return pickSkill(i);
       S.selected = i;
       S.lastTapped = i;
