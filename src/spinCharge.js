@@ -21,7 +21,8 @@ export class PlayerSpin {
 
   // 방출 휘두르기의 공격 속도·피해 배율 (차지한 만큼). 탭 휘두르기는 1
   get attackSpeedMul() {
-    return this.releaseCharge != null ? 1 + this.releaseCharge * this.weapon.chargeSpeedBonus : 1;
+    const thirst = this.thirstTimer > 0 ? 1 + this.stats.thirstSpeed : 1; // 갈증 증강: 처형 후 공격 속도
+    return (this.releaseCharge != null ? 1 + this.releaseCharge * this.weapon.chargeSpeedBonus : 1) * thirst;
   }
 
   // 방출 차지 배율 × 처형 태그 3단계 강화(처형 후 3초 안의 다음 휘두르기 +30%)

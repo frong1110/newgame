@@ -20,10 +20,12 @@
     "pctPerStack": [0.015, 0.03, 0.03],
     "maxStacks": [1, 3, 3],
     "burstRadius": 80,
-    "burstPctPerStack": 0.05
+    "burstPctPerStack": 0.05,
+    "spreadRadius": 120
   },
   "ice": {
     "slowSpeedMul": 0.7,
+    "slowMinSpeedMul": 0.3,
     "slowTime": 3,
     "maxStacks": [1, 3, 3],
     "freezeTime": 1.5,
@@ -45,6 +47,9 @@
     "fleeRadius": 160,
     "fleeSpeedMul": 1.5,
     "buffTime": 3,
-    "buffBonus": 0.3
+    "buffBonus": 0.3,
+    "thirstTime": 3,
+    "huntHpRatio": 0.5,
+    "finisherHpRatio": 0.25
   }
 }

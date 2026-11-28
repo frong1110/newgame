@@ -4,7 +4,7 @@
 import { TAGS } from './data/index.js';
 
 export const Status = {
-  hooks: { onBurnEnd: null }, // (enemy, burn) — 화상이 끝나는 순간
+  hooks: { onBurnEnd: null, slowBonus: null }, // onBurnEnd(enemy, burn) — 화상이 끝나는 순간 / slowBonus() — 한기 증강: 둔화 강도 추가
 };
 
 export function newStatus() {
@@ -58,7 +58,8 @@ export function updateStatus(e, dt) {
 // 이동 속도 배율 (둔화)
 export function speedMul(e) {
   const s = e.status;
-  return s.slowStacks > 0 ? TAGS.ice.slowSpeedMul : 1;
+  if (s.slowStacks <= 0) return 1;
+  return Math.max(TAGS.ice.slowMinSpeedMul, TAGS.ice.slowSpeedMul - (Status.hooks.slowBonus?.() ?? 0));
 }
 
 export function isFrozen(e) {

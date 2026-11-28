@@ -1,5 +1,5 @@
 {
-  "_doc": "증강 5종(설계안 '무기·증강 설계안' 등급별 수치). 상자(증강 선택)에서 후보 3개가 종류·등급 무작위로 나온다. 등급 확률은 설계안 기본 확률표(일반 52 / 희귀 28 / 영웅 15 / 전설 5)에서 전설 증강이 아직 없어 전설을 뺀 비중. 효과는 skills.json 과 같은 stat 효과 형식(등급 순서 = 일반, 희귀, 영웅)",
+  "_doc": "증강 19종(설계안 '무기·증강 설계안'·'증강 목록'). 상자(증강 선택)에서 후보 3개가 종류·등급 무작위로 나온다. 등급 확률은 설계안 기본 확률표(일반 52 / 희귀 28 / 영웅 15 / 전설 5)에서 전설 증강이 아직 없어 전설을 뺀 비중. 효과는 skills.json 과 같은 stat 효과 형식(등급 순서 = 일반, 희귀, 영웅). 태그 증강(번개·불·얼음·구속·처형 각 3종)은 해당 태그 개수 +1 도 함께 올린다. 설계 문서에 등급별 수치가 없는 태그 증강 수치는 초안",
   "rarities": [
     {
       "id": "common",
@@ -218,6 +218,11 @@
             "stat": "bindDamageBonus",
             "op": "add",
             "value": 0.15
+          },
+          {
+            "stat": "tags.bind",
+            "op": "add",
+            "value": 1
           }
         ],
         [
@@ -225,6 +230,11 @@
             "stat": "bindDamageBonus",
             "op": "add",
             "value": 0.25
+          },
+          {
+            "stat": "tags.bind",
+            "op": "add",
+            "value": 1
           }
         ],
         [
@@ -237,6 +247,693 @@
             "stat": "bindTimeBonus",
             "op": "add",
             "value": 0.5
+          },
+          {
+            "stat": "tags.bind",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "current",
+      "name": "전류",
+      "tag": "번개",
+      "text": [
+        "번개 효과 피해 +15%",
+        "번개 효과 피해 +22%",
+        "번개 효과 피해 +30%, 연쇄 대상 +1"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "lightningDamageBonus",
+            "op": "add",
+            "value": 0.15
+          },
+          {
+            "stat": "tags.lightning",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "lightningDamageBonus",
+            "op": "add",
+            "value": 0.22
+          },
+          {
+            "stat": "tags.lightning",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "lightningDamageBonus",
+            "op": "add",
+            "value": 0.3
+          },
+          {
+            "stat": "lightningChainBonus",
+            "op": "add",
+            "value": 1
+          },
+          {
+            "stat": "tags.lightning",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "conductor",
+      "name": "도체",
+      "tag": "번개",
+      "text": [
+        "번개 연쇄 거리 +40%",
+        "번개 연쇄 거리 +55%",
+        "번개 연쇄 거리 +70%"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "lightningRangeBonus",
+            "op": "add",
+            "value": 0.4
+          },
+          {
+            "stat": "tags.lightning",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "lightningRangeBonus",
+            "op": "add",
+            "value": 0.55
+          },
+          {
+            "stat": "tags.lightning",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "lightningRangeBonus",
+            "op": "add",
+            "value": 0.7
+          },
+          {
+            "stat": "tags.lightning",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "static",
+      "name": "정전기",
+      "tag": "번개",
+      "text": [
+        "스턴 상태 적에게 치명타 확률 +10%",
+        "스턴 상태 적에게 치명타 확률 +15%",
+        "스턴 상태 적에게 치명타 확률 +20%"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "staticCrit",
+            "op": "add",
+            "value": 0.1
+          },
+          {
+            "stat": "tags.lightning",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "staticCrit",
+            "op": "add",
+            "value": 0.15
+          },
+          {
+            "stat": "tags.lightning",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "staticCrit",
+            "op": "add",
+            "value": 0.2
+          },
+          {
+            "stat": "tags.lightning",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "kindling",
+      "name": "장작",
+      "tag": "불",
+      "text": [
+        "화상 지속 시간 +1초",
+        "화상 지속 시간 +2초",
+        "화상 지속 시간 +3초, 화상 적 처치 시 주변 적에게 불길이 번짐"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "burnDurationBonus",
+            "op": "add",
+            "value": 1
+          },
+          {
+            "stat": "tags.fire",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "burnDurationBonus",
+            "op": "add",
+            "value": 2
+          },
+          {
+            "stat": "tags.fire",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "burnDurationBonus",
+            "op": "add",
+            "value": 3
+          },
+          {
+            "stat": "burnSpread",
+            "op": "set",
+            "value": 1
+          },
+          {
+            "stat": "tags.fire",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "ignition",
+      "name": "발화",
+      "tag": "불",
+      "text": [
+        "불 발동 확률 +5%p",
+        "불 발동 확률 +7%p",
+        "불 발동 확률 +10%p"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "burnChanceBonus",
+            "op": "add",
+            "value": 0.05
+          },
+          {
+            "stat": "tags.fire",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "burnChanceBonus",
+            "op": "add",
+            "value": 0.07
+          },
+          {
+            "stat": "tags.fire",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "burnChanceBonus",
+            "op": "add",
+            "value": 0.1
+          },
+          {
+            "stat": "tags.fire",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "fuel",
+      "name": "연료",
+      "tag": "불",
+      "text": [
+        "화상 상태 적에게 피해 +15%",
+        "화상 상태 적에게 피해 +22%",
+        "화상 상태 적에게 피해 +30%"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "burnDamageBonus",
+            "op": "add",
+            "value": 0.15
+          },
+          {
+            "stat": "tags.fire",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "burnDamageBonus",
+            "op": "add",
+            "value": 0.22
+          },
+          {
+            "stat": "tags.fire",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "burnDamageBonus",
+            "op": "add",
+            "value": 0.3
+          },
+          {
+            "stat": "tags.fire",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "frostbite",
+      "name": "동상",
+      "tag": "얼음",
+      "text": [
+        "둔화된 적에게 치명타 확률 +10%",
+        "둔화된 적에게 치명타 확률 +15%",
+        "둔화된 적에게 치명타 확률 +20%"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "frostCrit",
+            "op": "add",
+            "value": 0.1
+          },
+          {
+            "stat": "tags.ice",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "frostCrit",
+            "op": "add",
+            "value": 0.15
+          },
+          {
+            "stat": "tags.ice",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "frostCrit",
+            "op": "add",
+            "value": 0.2
+          },
+          {
+            "stat": "tags.ice",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "rime",
+      "name": "서리",
+      "tag": "얼음",
+      "text": [
+        "빙결 시간 +0.5초",
+        "빙결 시간 +0.75초",
+        "빙결 시간 +1.0초"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "freezeTimeBonus",
+            "op": "add",
+            "value": 0.5
+          },
+          {
+            "stat": "tags.ice",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "freezeTimeBonus",
+            "op": "add",
+            "value": 0.75
+          },
+          {
+            "stat": "tags.ice",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "freezeTimeBonus",
+            "op": "add",
+            "value": 1.0
+          },
+          {
+            "stat": "tags.ice",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "chill",
+      "name": "한기",
+      "tag": "얼음",
+      "text": [
+        "둔화 강도 +10%p (이동 -30% → -40%)",
+        "둔화 강도 +15%p (이동 -30% → -45%)",
+        "둔화 강도 +20%p (이동 -30% → -50%)"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "slowBonus",
+            "op": "add",
+            "value": 0.1
+          },
+          {
+            "stat": "tags.ice",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "slowBonus",
+            "op": "add",
+            "value": 0.15
+          },
+          {
+            "stat": "tags.ice",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "slowBonus",
+            "op": "add",
+            "value": 0.2
+          },
+          {
+            "stat": "tags.ice",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "knot",
+      "name": "단단한 매듭",
+      "tag": "구속",
+      "text": [
+        "속박 시간 +0.3초",
+        "속박 시간 +0.4초",
+        "속박 시간 +0.5초"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "bindTimeBonus",
+            "op": "add",
+            "value": 0.3
+          },
+          {
+            "stat": "tags.bind",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "bindTimeBonus",
+            "op": "add",
+            "value": 0.4
+          },
+          {
+            "stat": "tags.bind",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "bindTimeBonus",
+            "op": "add",
+            "value": 0.5
+          },
+          {
+            "stat": "tags.bind",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "captor",
+      "name": "포획자",
+      "tag": "구속",
+      "text": [
+        "묶인 적 처치 시 당기기·대시 재사용 대기 -1.0초",
+        "묶인 적 처치 시 당기기·대시 재사용 대기 -1.5초",
+        "묶인 적 처치 시 당기기·대시 재사용 대기 -2.0초"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "captorCut",
+            "op": "add",
+            "value": 1.0
+          },
+          {
+            "stat": "tags.bind",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "captorCut",
+            "op": "add",
+            "value": 1.5
+          },
+          {
+            "stat": "tags.bind",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "captorCut",
+            "op": "add",
+            "value": 2.0
+          },
+          {
+            "stat": "tags.bind",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "huntscent",
+      "name": "사냥꾼의 촉",
+      "tag": "처형",
+      "text": [
+        "체력 절반 이하 적에게 피해 +15%",
+        "체력 절반 이하 적에게 피해 +20%",
+        "체력 절반 이하 적에게 피해 +30%"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "huntDamageBonus",
+            "op": "add",
+            "value": 0.15
+          },
+          {
+            "stat": "tags.execute",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "huntDamageBonus",
+            "op": "add",
+            "value": 0.2
+          },
+          {
+            "stat": "tags.execute",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "huntDamageBonus",
+            "op": "add",
+            "value": 0.3
+          },
+          {
+            "stat": "tags.execute",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "finisher",
+      "name": "끝맺음",
+      "tag": "처형",
+      "text": [
+        "체력 25% 이하 적에게 치명타 확률 +10%",
+        "체력 25% 이하 적에게 치명타 확률 +15%",
+        "체력 25% 이하 적에게 치명타 확률 +20%"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "finisherCrit",
+            "op": "add",
+            "value": 0.1
+          },
+          {
+            "stat": "tags.execute",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "finisherCrit",
+            "op": "add",
+            "value": 0.15
+          },
+          {
+            "stat": "tags.execute",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "finisherCrit",
+            "op": "add",
+            "value": 0.2
+          },
+          {
+            "stat": "tags.execute",
+            "op": "add",
+            "value": 1
+          }
+        ]
+      ]
+    },
+    {
+      "id": "thirst",
+      "name": "갈증",
+      "tag": "처형",
+      "text": [
+        "처형 후 3초간 공격 속도 +15%",
+        "처형 후 3초간 공격 속도 +20%",
+        "처형 후 3초간 공격 속도 +30%"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "thirstSpeed",
+            "op": "add",
+            "value": 0.15
+          },
+          {
+            "stat": "tags.execute",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "thirstSpeed",
+            "op": "add",
+            "value": 0.2
+          },
+          {
+            "stat": "tags.execute",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "thirstSpeed",
+            "op": "add",
+            "value": 0.3
+          },
+          {
+            "stat": "tags.execute",
+            "op": "add",
+            "value": 1
           }
         ]
       ]
