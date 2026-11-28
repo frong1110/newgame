@@ -2,7 +2,7 @@
 // 각 스킬의 effects 가 플레이어 기본 수치(player.json)를 바꾼다.
 //   effect: { stat: "dash.speed", op: "mul" | "add" | "set", value }
 // 한 판(run) 동안 쌓이고, 죽으면(reset) 초기화된다.
-import { SKILLS, GAME } from './data/index.js';
+import { SKILLS } from './data/index.js';
 
 export class SkillTree {
   constructor(baseStats) {
@@ -106,35 +106,33 @@ export class SkillTree {
     });
   }
 
-  // 갈래 후보 2개. 키우는 갈래가 있으면 '이어가기 칸'이 70/80/90%(갈래 1/2/3개 이상) 나오고 나머지 한 칸은 키우지 않는 갈래에서, 아니면 둘 다 무작위.
-  // 첫 선택은 4개 중 무작위 2개. 3단계를 완성한 갈래는 빠지고, 무기(사슬) 갈래는 3단계 완성이 하나뿐(이동 갈래는 별도 트랙, 후보 빈도만 낮음)
+  // 갈래 선택 후보 (설계안 '런 진행·갈래 선택 규칙'). 이동 갈래는 별도 트랙이라 후보에 나오지 않는다.
+  //   첫 선택(키우는 갈래가 없을 때): 이동을 뺀 모든 갈래의 1단계를 보여 주고 직접 고른다.
+  //   그 뒤: 후보는 항상 2개. 한 칸은 가장 높은 단계까지 키운 갈래의 다음 단계(확정, 같은 단계가 여럿이면 그중 무작위),
+  //   나머지 한 칸은 키우지 않는 갈래에서 무작위(없으면 키우는 다른 갈래 중 무작위). 3단계를 완성한 갈래는 빠지고,
+  //   키우는 갈래가 전부 완성됐으면 두 칸 모두 무작위. 3단계 완성은 무기(사슬) 갈래 중 하나뿐.
   branchChoices(rng = Math.random) {
-    const P = GAME.branchPick;
-    const all = this.branchList();
-    const chainDone = all.some((b) => !b.move && b.tier >= 3);
-    const eligible = all.filter((b) => b.next && !(chainDone && !b.move && b.tier === 2 && b.skills.indexOf(b.next) === 2));
-    const picked = all.filter((b) => b.tier >= 1).length;
-    const weight = (b) => (b.move && picked > 0 ? P.moveWeight : 1); // 첫 선택은 4개가 같은 확률
-    const draw = (list) => {
-      const total = list.reduce((s, b) => s + weight(b), 0);
-      let r = rng() * total;
-      for (const b of list) { r -= weight(b); if (r <= 0) return b; }
-      return list[list.length - 1];
-    };
-    let a, b;
-    const keepers = eligible.filter((x) => x.tier >= 1);
-    const chance = P.continueChance[Math.min(Math.max(picked, 1), P.continueChance.length) - 1];
-    if (picked > 0 && keepers.length && rng() < chance) {
-      a = keepers[Math.floor(rng() * keepers.length)]; // 이어가기 칸 (여러 갈래면 그중 무작위)
-      const fresh = eligible.filter((x) => x.tier === 0);
-      const rest = fresh.length ? fresh : eligible.filter((x) => x !== a);
-      b = rest.length ? draw(rest) : null;
+    const chain = this.branchList().filter((b) => !b.move);
+    const chainDone = chain.some((b) => b.tier >= 3);
+    const eligible = chain.filter((b) => b.next && !(chainDone && b.skills.indexOf(b.next) === 2));
+    const pick = (list) => list[Math.floor(rng() * list.length)];
+    const out = (list) => list.map((br) => ({ ...this.byId[br.next.id], branchLabel: br.label, tierLabel: br.tier + 1 }));
+    if (!chain.some((b) => b.tier >= 1)) return out(eligible); // 첫 선택: 직접 고름
+    const raised = eligible.filter((b) => b.tier >= 1);
+    const fresh = eligible.filter((b) => b.tier === 0);
+    const picks = [];
+    if (raised.length) {
+      const top = Math.max(...raised.map((b) => b.tier));
+      const a = pick(raised.filter((b) => b.tier === top));
+      picks.push(a);
+      const rest = fresh.length ? fresh : raised.filter((b) => b !== a);
+      if (rest.length) picks.push(pick(rest));
     } else {
-      a = eligible.length ? draw(eligible) : null;
-      const rest = eligible.filter((x) => x !== a);
-      b = a && rest.length ? draw(rest) : null;
+      // 키우는 갈래가 전부 완성(또는 다음 단계 없음): 두 칸 모두 무작위
+      const pool = [...fresh];
+      while (picks.length < 2 && pool.length) picks.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
     }
-    return [a, b].filter(Boolean).map((br) => ({ ...this.byId[br.next.id], branchLabel: br.label, tierLabel: br.tier + 1 }));
+    return out(picks);
   }
 
   // 증강 3택1 후보: 공용 증강 트리(태그, page 1)에서 배울 수 있는 것 (무기 스킬은 갈래 선택으로만 얻음)
