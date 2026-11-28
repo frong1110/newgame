@@ -2,19 +2,6 @@
 // 맵의 'C' 타일. 적이 남아 있으면 잠김, 전멸하면 열 수 있고(가까이서 ↑), 열면 스킬 3택1 창이 뜬다 (main.js).
 // 상태는 world.chests = [{ x, y, w, h, opened }] (World.load 가 만들고, 방이 바뀌면 새로 생김)
 import { overlaps } from './physics.js';
-import { GAME } from './data/index.js';
-
-export const CHEST_LABEL = { branch: '갈래 선택', augment: '증강 선택' };
-
-// 상자 종류 (설계안 forkPool): 첫 방은 항상 갈래 선택, 이후는 증강 4 : 갈래 1, 갈래 선택은 스테이지(판)당 최대 branchCap 번(첫 방 제외)
-// branchCount: 지금까지 나온 갈래 선택 방 수(첫 방 제외)
-export function rollChestKind(isFirst, branchCount, rng = Math.random) {
-  const C = GAME.chestRewards;
-  if (isFirst) return C.first;
-  if (branchCount >= C.branchCap) return 'augment';
-  const w = C.weights;
-  return rng() * (w.augment + w.branch) < w.branch ? 'branch' : 'augment';
-}
 
 // 플레이어가 닿아 있는, 아직 안 연 상자 (없으면 undefined)
 export function chestInReach(world, player) {
@@ -47,34 +34,17 @@ export function drawChests(ctx, cam, world, player, cleared, t) {
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 13px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(cleared ? `↑ 열기 (${CHEST_LABEL[c.kind] ?? ''})` : '잠김 (적을 모두 처치)', x + c.w / 2, y - 6);
+      ctx.fillText(cleared ? '↑ 열기 (증강 선택)' : '잠김 (적을 모두 처치)', x + c.w / 2, y - 6);
       ctx.textAlign = 'left';
     }
   }
 }
 
-// 방의 상자들에 종류를 정해 준다. 돌려주는 값 = 갱신된 갈래 선택 방 수 (첫 방이면 0 으로 다시 시작)
-export function assignChestKinds(chests, room, branchRooms, rng = Math.random) {
-  let n = room === 1 ? 0 : branchRooms;
-  for (const c of chests) {
-    c.kind = rollChestKind(room === 1, n, rng);
-    if (room !== 1 && c.kind === 'branch') n++;
-  }
-  return n;
-}
-
-// 상자를 열었을 때의 선택 창 내용 { choices, heading }. 갈래 선택(무기 갈래의 다음 단계 2개)과 증강 선택(공용 증강 3택1).
-// 후보가 없으면 다른 쪽으로 넘기고, 그래도 없으면 null(빈 상자)
-export function chestChoices(skillTree, kind) {
-  const order = kind === 'branch' ? ['branch', 'augment'] : ['augment', 'branch'];
-  for (const k of order) {
-    const choices = k === 'branch' ? skillTree.branchChoices() : skillTree.augmentChoices();
-    if (choices.length) {
-      const heading = k === 'branch' ? { title: '갈래 선택', sub: '갈래를 하나 고르세요 (그 갈래의 다음 단계를 받아요)' } : { title: '증강 선택', sub: '증강을 하나 고르세요' };
-      return { choices, heading };
-    }
-  }
-  return null;
+// 상자를 열었을 때의 선택 창 내용 { choices, heading }: 증강 3택1(공용 증강 트리). 설계안: 전투 방(증강 선택방)의 상자 보상은 증강이고,
+// 무기 갈래는 스테이지 시작 때 고른다(main.js). 후보가 없으면 null(빈 상자)
+export function chestChoices(skillTree) {
+  const choices = skillTree.augmentChoices();
+  return choices.length ? { choices, heading: { title: '증강 선택', sub: '증강을 하나 고르세요' } } : null;
 }
 
 // 잠긴 문 앞에서 이유를 알려 준다 (적이 남았거나 상자를 안 열었을 때)

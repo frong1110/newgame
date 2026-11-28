@@ -18,7 +18,7 @@ import { Projectiles } from './projectiles.js';
 import { TagEffects } from './tagEffects.js';
 import { drawHUD, drawVersion } from './hud.js';
 import { drawHudSlots, trackHudMouse } from './hudSlots.js';
-import { chestInReach, drawChests, drawDoorHint, assignChestKinds, chestChoices } from './chest.js';
+import { chestInReach, drawChests, drawDoorHint, chestChoices } from './chest.js';
 import { shuffled } from './random.js';
 import { drawMenu, drawStageIntro, startButtonRect, stageButtonRect, hitRect } from './menuUI.js';
 
@@ -66,9 +66,8 @@ let room = 1;
 let clearTimer = -1; // 적을 모두 처치한 뒤 선택 창이 뜨기까지 남은 시간
 let choices = [];
 let choiceHeading = null; // 상자에서 연 선택 창의 제목 { title, sub }
-let branchRooms = 0; // 이번 판에서 갈래 선택 상자가 나온 방 수 (첫 방 제외, 상한 chestRewards.branchCap)
-let chestChoice = false; // 선택 창이 상자에서 열린 것이면 true (고른 뒤 다음 방으로 넘어가지 않고 플레이로 돌아감)
-setChestKinds(); // 처음 읽은 방의 상자 종류 (loadMap 을 거치지 않는 첫 방)
+let stagePicks = 0; // 스테이지 시작 갈래 선택이 남은 횟수 (game.json stageStartPicks)
+let chestChoice = false; // 선택 창이 상자·스테이지 시작 선택에서 열린 것이면 true (고른 뒤 다음 방으로 넘어가지 않고 플레이로 돌아감)
 let selected = 0;
 let treeCursor = 0; // 스킬 트리 화면에서 키보드로 고른 스킬 순서
 let treePage = 0; // 스킬 트리 화면 페이지 (0 무기·이동 트리, 1 공용 증강 태그). T 로 바꾼다
@@ -163,6 +162,7 @@ function startStage(i) {
   room = 1;
   clearTimer = -1;
   updateCamera(1 / GAME.cameraFollow); // 배율 1 = 플레이어 위치로 바로 맞춤
+  stagePicks = roomList ? GAME.stageStartPicks : 0; // 방 조각으로 이어지는 실제 스테이지만 (테스트 맵 제외)
   showIntro();
 }
 
@@ -181,17 +181,17 @@ function resetRun() {
   room = 1;
   clearTimer = -1;
   mode = 'play';
+  if (introEnabled && roomList) {
+    stagePicks = GAME.stageStartPicks; // 처음부터 다시 하면 스테이지 시작 갈래 선택도 다시
+    openStagePick();
+  }
 }
 
 // 방 조각 i 를 불러온다: 맵·적을 제자리에서 바꾼다 (다른 모듈이 enemies 배열을 들고 있어서 새로 만들지 않음)
-// 이 방의 상자 종류를 정한다 (첫 방은 갈래 선택, 이후는 증강 4 : 갈래 1, 갈래는 판당 최대 2번 — chest.js)
-function setChestKinds() { branchRooms = assignChestKinds(world.chests, room, branchRooms); }
-
 function loadMap(rows) {
   world.load(rows);
   enemies.length = 0;
   enemies.push(...world.enemySpawns.map((pos) => new Enemy(pos.type, pos)));
-  setChestKinds();
 }
 function loadRoom(i) {
   roomIndex = i;
@@ -205,9 +205,19 @@ function nextRoom() {
   else {
     enemies.forEach((e) => e.reset());
     world.chests.forEach((c) => { c.opened = false; });
-    setChestKinds();
   }
   showIntro();
+}
+
+// 스테이지 시작 갈래 선택 (설계안 '런 진행·갈래 선택 규칙'): 스테이지가 시작될 때마다 무기 갈래를 하나 골라 그 갈래의 다음 단계를 받는다
+function openStagePick() {
+  const c = skillTree.branchChoices();
+  if (!c.length) { stagePicks = 0; mode = 'play'; return; }
+  choices = c;
+  choiceHeading = { title: '갈래 선택', sub: '무기 갈래를 하나 고르세요 (그 갈래의 다음 단계를 받아요)' };
+  selected = 0;
+  chestChoice = true;
+  mode = 'choice';
 }
 
 function pickSkill(i) {
@@ -215,6 +225,7 @@ function pickSkill(i) {
   if (!s) return;
   skillTree.learn(s.id);
   applySkills();
+  if (stagePicks > 0 && --stagePicks > 0) return openStagePick(); // 이번 스테이지 시작에 고를 갈래가 더 남음
   if (chestChoice) {
     chestChoice = false;
     mode = 'play';
@@ -235,7 +246,7 @@ function tryOpenChest() {
   c.opened = true;
   effects.addTipHit(c.x + c.w / 2, c.y);
   playSfx('tipHit');
-  const r = chestChoices(skillTree, c.kind); // 없으면 빈 상자
+  const r = chestChoices(skillTree); // 없으면 빈 상자
   if (!r) return;
   choices = r.choices;
   choiceHeading = r.heading;
@@ -292,7 +303,10 @@ function update(dt) {
   }
   if (mode === 'intro') {
     intro.t -= dt;
-    if (intro.t <= 0) mode = 'play';
+    if (intro.t <= 0) {
+      mode = 'play';
+      if (stagePicks > 0) openStagePick(); // 배너가 끝나면 스테이지 시작 갈래 선택
+    }
     pendingClick = null;
     return Input.endFrame();
   }

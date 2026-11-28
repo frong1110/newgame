@@ -210,3 +210,7 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 ## 상자 종류·갈래 선택·잠긴 문 (0.6.12)
 - `?level=stage1`: 첫 방 상자 `kind`='branch'. 적 전멸 후 문에 가도 안 넘어가고("상자를 열어야…"), 상자 ↑ → 갈래 선택 창(후보 2개, `branchLabel`·`tierLabel`), 고른 뒤 문으로 가면 다음 방. 이후 방 상자는 약 80% 증강(태그 3택1)·20% 갈래, 갈래는 판당 최대 2번.
 - 확률(브라우저에서 `skillTree.branchChoices(rng)` 에 첫 값만 바꾼 rng 를 넣어 임계값 확인): 갈래 1개(`cw_bind`) 이어가기 칸은 rng<0.7 일 때만 `cw_taut`, 갈래 2개는 0.8. `learn` 은 선행 스킬을 자동으로 배우지 않으니 시나리오를 만들 땐 `learnWithRequirements` 를 쓸 것. 결박 완성 + 투척 2단계면 `cw_flail_storm`·결박은 후보에 안 나옴, 이동 3단계(`dash_hunter`)는 나옴.
+
+## 스테이지 시작 갈래 선택 (0.6.13)
+- 메뉴에서 '버려진 감옥' 시작 → 배너(2.2초) 뒤 mode 'choice'(제목 '갈래 선택'), 후보 3개(결박1·투척1·분동1, 이동 없음) → 고르면 그 스킬 +1, mode 'play'. R 로 처음부터 → 스킬 초기화 후 다시 갈래 선택. `?level=` 직접 시작·테스트 맵은 선택 창이 안 뜸.
+- 후보 규칙은 `skillTree.branchChoices(rng)` 로 확인(시나리오는 `learnWithRequirements`): 결박 1단계면 `cw_taut` 항상 + (투척1|분동1) 반반, 결박·투척 1단계면 (taut|slam) 반반 + 분동1, 결박 2단계 + 투척 1이면 `cw_prison` 항상 + 분동1, 셋 다 1단계면 가장 높은 단계 + 다른 키우는 갈래, 결박 완성이면 둘 다 무작위(투척1·분동1), 결박 완성 + 투척 2단계면 철퇴 폭풍 제외(분동1만).
