@@ -112,9 +112,9 @@
       "name": "흡혈",
       "tag": "흡수",
       "text": [
-        "처치 시 체력 1 회복",
-        "처치 시 체력 2 회복",
-        "처치 시 체력 3 회복"
+        "일반 몬스터 처치 시 15% 확률로 체력 1 회복 (방당 최대 3회)",
+        "일반 몬스터 처치 시 15% 확률로 체력 2 회복 (방당 최대 3회)",
+        "일반 몬스터 처치 시 15% 확률로 체력 3 회복 (방당 최대 3회)"
       ],
       "effects": [
         [
@@ -122,6 +122,16 @@
             "stat": "healOnKill",
             "op": "add",
             "value": 1
+          },
+          {
+            "stat": "healChance",
+            "op": "set",
+            "value": 0.15
+          },
+          {
+            "stat": "healRoomCap",
+            "op": "set",
+            "value": 3
           }
         ],
         [
@@ -129,12 +139,32 @@
             "stat": "healOnKill",
             "op": "add",
             "value": 2
+          },
+          {
+            "stat": "healChance",
+            "op": "set",
+            "value": 0.15
+          },
+          {
+            "stat": "healRoomCap",
+            "op": "set",
+            "value": 3
           }
         ],
         [
           {
             "stat": "healOnKill",
             "op": "add",
+            "value": 3
+          },
+          {
+            "stat": "healChance",
+            "op": "set",
+            "value": 0.15
+          },
+          {
+            "stat": "healRoomCap",
+            "op": "set",
             "value": 3
           }
         ]
