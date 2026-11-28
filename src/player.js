@@ -18,6 +18,7 @@ export class Player {
   constructor(x, y, stats = PLAYER) {
     // 스킬로 바뀐 수치를 쓰기 위해 PLAYER 대신 this.stats 를 읽는다
     this.stats = stats;
+    this.hp = stats.maxHp; // 체력 (처치 시 회복 증강 '흡혈'과 연결. 피격 피해는 hurt.damage, 사망·게임오버는 아직 없음)
     this.w = PLAYER.width;
     this.h = PLAYER.height;
     this.attackId = 0; // 공격할 때마다 증가. 적이 같은 공격에 중복으로 맞지 않게 하는 용도
@@ -75,6 +76,8 @@ export class Player {
     this.dashCharges = 1; // 사슬 대시 충전 수 (chain.charges 까지, chain.rechargeTime 마다 1개 충전)
     this.dashChargeMax = 1;
     this.dashChargeTimer = 0;
+    this.dashBonusTimer = 0; // 바람걸음(영웅): 대시 후 첫 공격 강화 남은 시간
+    this.dashBonusSwing = -1;
     this.recoilTimer = 0; // 반동(이동 갈래 2단계): 사슬 이동 직후 첫 공격 강화 남은 시간
     this.recoilSwing = -1; // 강화가 적용 중인 휘두르기 id
     this.storedShots = 0; // 쳐내기 축적: 분동에 저장된 투사체 수
@@ -99,6 +102,7 @@ export class Player {
     this.invincibleTimer -= dt;
     this.dodgeTimer -= dt;
     this.recoilTimer -= dt;
+    this.dashBonusTimer -= dt;
     this.chargeCooldownTimer -= dt;
     this.hunterTimer -= dt;
     this.updateDashCharges(dt);
@@ -266,6 +270,12 @@ export class Player {
     return true;
   }
 
+  // 적을 처치했을 때 (Enemy.die 가 부른다): 흡혈 증강 — 처치 시 체력 회복
+  onKill() {
+    const h = this.stats.healOnKill;
+    if (h > 0) this.hp = Math.min(this.stats.maxHp, this.hp + h);
+  }
+
   hurt(fromDir) {
     if (this.isInvincible) return false; // 피격 무적 또는 대시 회피 중
     const H = this.stats.hurt;
@@ -273,6 +283,7 @@ export class Player {
     this.vy = -H.knockbackY;
     this.stunTimer = H.stunTime;
     this.invincibleTimer = H.invincibleTime;
+    this.hp = Math.max(0, this.hp - (H.damage ?? 0));
     this.attackTimer = 0;
     this.comboTimer = 0;
     this.attackBufferTimer = 0;

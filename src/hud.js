@@ -5,7 +5,7 @@ import { DIFFICULTY } from './data/index.js';
 export function drawHUD(ctx, canvas, { player, enemies, skillTree, room, isTouch }) {
   ctx.fillStyle = 'rgba(255,255,255,0.8)';
   ctx.font = '14px monospace';
-  ctx.fillText(`jumps: ${player.stats.maxJumps - player.jumpsUsed}/${player.stats.maxJumps}`, 12, 22);
+  ctx.fillText(`jumps: ${player.stats.maxJumps - player.jumpsUsed}/${player.stats.maxJumps}   hp: ${player.hp}/${player.stats.maxHp}`, 12, 22);
   ctx.fillText(`weapon: ${player.usesChainWeapon ? '사슬' : '검'}${player.usesChainWeapon ? `   당기기(C): ${player.flail.active ? 'storm' : player.pullChain.active ? player.pullChain.phase : player.specialCooldownTimer > 0 ? '...' : 'ready'}` : ''}`, 12, 40);
   const comboLabel = player.attackTimer > 0 ? `${player.comboStep + 1}/${player.weapon.combo.length} ${player.step.name}` : '-';
   ctx.fillText(`combo: ${comboLabel}`, 12, 58);
@@ -19,7 +19,7 @@ export function drawHUD(ctx, canvas, { player, enemies, skillTree, room, isTouch
 
   if (DIFFICULTY.level > 0) ctx.fillText(`난이도: ${DIFFICULTY.levels[DIFFICULTY.level].name}`, 12, 148);
 
-  const owned = [...skillTree.owned].map((id) => skillTree.byId[id].name);
+  const owned = [...[...skillTree.owned].map((id) => skillTree.byId[id].name), ...skillTree.augmentNames()];
   ctx.textAlign = 'right';
   // 터치 모드에서는 오른쪽 위에 버튼이 있으므로 안내 문구를 빼고 목록을 아래로 내린다
   if (!isTouch) ctx.fillText('K: 스킬 트리', canvas.width - 12, 22);

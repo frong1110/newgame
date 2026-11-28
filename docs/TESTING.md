@@ -225,3 +225,9 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 
 ## 선택 창 마우스 호버·클릭 (0.6.16)
 - 메뉴에서 시작 → 갈래 선택 창에서 `page.mouse.move` 로 카드 위에 올리면 `__game.hoverIdx`·`selected` 가 그 카드, 캔버스 커서 'pointer', 올린 카드가 커지고 나머지가 줄어듦(스크린샷으로 줄 전체 폭 105~855 가 그대로인지 확인). 카드 사이 빈틈이면 `hoverIdx`=-1. 한 번 `page.mouse.click` 이면 바로 확정(스킬 +1, 'play'). 터치(`page.touchscreen.tap`)는 두 번 탭 필요.
+
+## 증강 5종 (0.6.17)
+- 상자(`?level=cells`, 적 전멸 후 ↑) → 카드 3개가 서로 다른 증강, 이름 · `[태그 · 등급]` · 효과 문구, 고르면 오른쪽 위 목록에 `이름 (등급)`. `skillTree.augmentChoices()` 6000번 표본에서 등급 비중 ≈ 0.547/0.295/0.158.
+- 스탯: `skillTree.reset(); skillTree.addAugment('strength', 2); player.stats = skillTree.stats` 후 `stats.damageBonus`=0.2 · 바람걸음 일반 `dash.cooldown`=2.4(3×0.8), 영웅 1.8 + `dash.afterDashBonus`=0.3 · 흡혈 `healOnKill` · 철벽 영웅 `hurt.invincibleTime`=1.7 · 조임목 영웅 `bindDamageBonus`=0.35, `bindTimeBonus`=0.5.
+- 동작: 근력 단련 영웅은 휘두르기 1타 피해 10 → 12. 흡혈 영웅은 `player.hp`=5 에서 적을 처치하면 8. 피격 때 `hp` 10 → 9. 조임목: 속박 중(`enemy.bindTimer`>0) 피해 100 → 일반 115 / 희귀 125 / 영웅 135, 속박이 아니면 100. 바람걸음 영웅: 대시 직후 `dashBonusTimer`>0 이고 다음 휘두르기 `chargeDamageMul`=1.3(한 번만).
+- 주의: 같은 적에 연속 측정할 땐 `takeHit` 의 `hitId` 를 매번 다르게, 적이 되살아나는(`respawn`) 상태를 조심.

@@ -244,6 +244,7 @@ export class Enemy {
     if (!this.alive || hitId === this.lastHitId) return false;
     this.lastHitId = hitId;
     damage *= Enemy.hooks.damageMul?.(this) ?? 1;
+    if (this.bindTimer > 0) damage *= 1 + (Enemy.target?.stats?.bindDamageBonus ?? 0); // 조임목 증강: 속박 중인 적에게 추가 피해
     this.hp -= damage;
     this.flashTimer = this.stats.hitFlashTime;
     if (this.ai?.armored) {
@@ -286,6 +287,7 @@ export class Enemy {
     this.alive = false;
     this.release();
     Enemy.hooks.onDied?.(this);
+    Enemy.target?.onKill?.(this); // 흡혈 증강
     this.status = newStatus();
     this.respawnTimer = this.stats.respawnTime;
     if (wasBound) Enemy.hooks.onBoundDied?.(this); // 사슬 감옥

@@ -7,6 +7,7 @@ export class PlayerSlam {
   // 사슬 이동이 끝났을 때 (chain.js 가 호출). 내리꽂기 스킬이 있으면 잠깐 동안 공격 키로 내리꽂을 수 있다
   onChainArrive(chain) {
     const C = this.stats.chain;
+    if (chain === this.chain && this.stats.dash.afterDashBonus > 0) this.dashBonusTimer = this.stats.dash.afterDashWindow; // 바람걸음(영웅): 사슬 대시 도착 후
     if (chain === this.chain && C.slamAfterZip) this.slamReadyTimer = this.stats.slam.readyTime;
     if (chain === this.chain && C.hunterEnabled) this.hunterTimer = C.hunterWindow; // 천장 사냥꾼: 이후 착지 때 범위 공격
     if (chain === this.chain && C.recoilEnabled) {

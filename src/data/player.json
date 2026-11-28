@@ -8,6 +8,11 @@
   "airDecel": 900,
   "gravity": 2200,
   "maxFallSpeed": 900,
+  "maxHp": 10,
+  "damageBonus": 0,
+  "healOnKill": 0,
+  "bindDamageBonus": 0,
+  "bindTimeBonus": 0,
   "jumpSpeed": 720,
   "dropThroughSpeed": 200,
   "doubleJumpSpeed": 640,
@@ -223,6 +228,7 @@
     "knockbackX": 340,
     "knockbackY": 420,
     "stunTime": 0.25,
+    "damage": 1,
     "invincibleTime": 0.9,
     "blinkInterval": 0.08
   },
@@ -236,6 +242,8 @@
     "ghostInterval": 0.025,
     "ghostLifetime": 0.18,
     "directions": 2,
+    "afterDashBonus": 0,
+    "afterDashWindow": 2.0,
     "mode": "dash",
     "endSpeedY": 300
   },

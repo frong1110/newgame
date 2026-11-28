@@ -44,6 +44,7 @@ export class PlayerDash {
       return;
     }
     const D = this.stats.dash;
+    if (D.afterDashBonus > 0) this.dashBonusTimer = D.afterDashWindow; // 바람걸음(영웅)
     this.dashDirX = dx;
     this.dashDirY = dy;
     this.dashTimer = D.duration;

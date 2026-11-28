@@ -1,0 +1,215 @@
+{
+  "_doc": "증강 5종(설계안 '무기·증강 설계안' 등급별 수치). 상자(증강 선택)에서 후보 3개가 종류·등급 무작위로 나온다. 등급 확률은 설계안 기본 확률표(일반 52 / 희귀 28 / 영웅 15 / 전설 5)에서 전설 증강이 아직 없어 전설을 뺀 비중. 효과는 skills.json 과 같은 stat 효과 형식(등급 순서 = 일반, 희귀, 영웅)",
+  "rarities": [
+    {
+      "id": "common",
+      "name": "일반",
+      "color": "#cfd8e3",
+      "weight": 52
+    },
+    {
+      "id": "rare",
+      "name": "희귀",
+      "color": "#78d6ff",
+      "weight": 28
+    },
+    {
+      "id": "epic",
+      "name": "영웅",
+      "color": "#c77dff",
+      "weight": 15
+    }
+  ],
+  "list": [
+    {
+      "id": "strength",
+      "name": "근력 단련",
+      "tag": "공격력",
+      "text": [
+        "공격력 +10%",
+        "공격력 +15%",
+        "공격력 +20%"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "damageBonus",
+            "op": "add",
+            "value": 0.1
+          }
+        ],
+        [
+          {
+            "stat": "damageBonus",
+            "op": "add",
+            "value": 0.15
+          }
+        ],
+        [
+          {
+            "stat": "damageBonus",
+            "op": "add",
+            "value": 0.2
+          }
+        ]
+      ]
+    },
+    {
+      "id": "windstep",
+      "name": "바람걸음",
+      "tag": "이동",
+      "text": [
+        "대시 재사용 대기 -20%",
+        "대시 재사용 대기 -30%",
+        "대시 재사용 대기 -40%, 대시 후 첫 공격 강화(수치 미정, 임시 +30%)"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "dash.cooldown",
+            "op": "mul",
+            "value": 0.8
+          },
+          {
+            "stat": "chain.rechargeTime",
+            "op": "mul",
+            "value": 0.8
+          }
+        ],
+        [
+          {
+            "stat": "dash.cooldown",
+            "op": "mul",
+            "value": 0.7
+          },
+          {
+            "stat": "chain.rechargeTime",
+            "op": "mul",
+            "value": 0.7
+          }
+        ],
+        [
+          {
+            "stat": "dash.cooldown",
+            "op": "mul",
+            "value": 0.6
+          },
+          {
+            "stat": "chain.rechargeTime",
+            "op": "mul",
+            "value": 0.6
+          },
+          {
+            "stat": "dash.afterDashBonus",
+            "op": "set",
+            "value": 0.3
+          }
+        ]
+      ]
+    },
+    {
+      "id": "vampire",
+      "name": "흡혈",
+      "tag": "흡수",
+      "text": [
+        "처치 시 체력 1 회복",
+        "처치 시 체력 2 회복",
+        "처치 시 체력 3 회복"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "healOnKill",
+            "op": "add",
+            "value": 1
+          }
+        ],
+        [
+          {
+            "stat": "healOnKill",
+            "op": "add",
+            "value": 2
+          }
+        ],
+        [
+          {
+            "stat": "healOnKill",
+            "op": "add",
+            "value": 3
+          }
+        ]
+      ]
+    },
+    {
+      "id": "ironwall",
+      "name": "철벽",
+      "tag": "방어",
+      "text": [
+        "피격 후 무적 시간 +0.3초",
+        "피격 후 무적 시간 +0.5초",
+        "피격 후 무적 시간 +0.8초"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "hurt.invincibleTime",
+            "op": "add",
+            "value": 0.3
+          }
+        ],
+        [
+          {
+            "stat": "hurt.invincibleTime",
+            "op": "add",
+            "value": 0.5
+          }
+        ],
+        [
+          {
+            "stat": "hurt.invincibleTime",
+            "op": "add",
+            "value": 0.8
+          }
+        ]
+      ]
+    },
+    {
+      "id": "bindbite",
+      "name": "조임목",
+      "tag": "구속",
+      "text": [
+        "속박된 적에게 피해 +15%",
+        "속박된 적에게 피해 +25%",
+        "속박된 적에게 피해 +35%, 속박 시간 +0.5초"
+      ],
+      "effects": [
+        [
+          {
+            "stat": "bindDamageBonus",
+            "op": "add",
+            "value": 0.15
+          }
+        ],
+        [
+          {
+            "stat": "bindDamageBonus",
+            "op": "add",
+            "value": 0.25
+          }
+        ],
+        [
+          {
+            "stat": "bindDamageBonus",
+            "op": "add",
+            "value": 0.35
+          },
+          {
+            "stat": "bindTimeBonus",
+            "op": "add",
+            "value": 0.5
+          }
+        ]
+      ]
+    }
+  ]
+}

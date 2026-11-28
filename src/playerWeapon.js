@@ -14,7 +14,7 @@ export class PlayerWeapon {
   // 스킬 피해 수치(내리찍기·던지기·결박·철퇴 폭풍·쳐내기·대시 내리꽂기 등)는 이 값의 배수로 데이터에 적고, 쓸 때 곱해서
   // 사슬 데미지를 바꾸면 스킬 피해도 같은 비율로 따라가게 한다
   get chainDamage() {
-    return this.stats.chainWeapon.combo[0].damage;
+    return this.stats.chainWeapon.combo[0].damage * (1 + this.stats.damageBonus); // 근력 단련 증강: 공격력 % 가산
   }
 
   get usesChainWeapon() {
@@ -237,6 +237,7 @@ export class PlayerWeapon {
     this.attackBufferTimer = 0;
     this.attackId++;
     if (this.recoilTimer > 0) { this.recoilSwing = this.attackId; this.recoilTimer = 0; } // 반동: 사슬 이동 직후 첫 공격
+    if (this.dashBonusTimer > 0) { this.dashBonusSwing = this.attackId; this.dashBonusTimer = 0; } // 바람걸음(영웅): 대시 후 첫 공격
   }
 
   // 공격 입력·콤보 진행

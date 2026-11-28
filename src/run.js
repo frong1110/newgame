@@ -59,6 +59,7 @@ export function startStage(i) {
   S.roomIndex = 0;
   S.skillTree.reset();
   applySkills();
+  S.player.hp = S.player.stats.maxHp;
   loadMap(S.roomList ? LEVELS[S.roomList[0]] : LEVELS[s.id]);
   S.player.respawn(S.world.spawn.x, S.world.spawn.y);
   S.projectiles.list = [];
@@ -74,6 +75,7 @@ export function startStage(i) {
 export function resetRun() {
   S.skillTree.reset();
   applySkills();
+  S.player.hp = S.player.stats.maxHp;
   S.room = 1;
   if (S.roomList && S.introEnabled) S.roomList = stageRoomOrder(GAME.stages[S.stageEntry.id], GAME.stageFirstRoom[S.stageEntry.id]); // 처음부터 다시: 나머지 순서를 새로 섞음
   S.world.chests.forEach((c) => { c.opened = false; });
@@ -125,7 +127,8 @@ function openStagePick() {
 function pickSkill(i) {
   const s = S.choices[i];
   if (!s) return;
-  S.skillTree.learn(s.id);
+  if (s.augment) S.skillTree.addAugment(s.augmentId, s.rarity);
+  else S.skillTree.learn(s.id);
   applySkills();
   if (S.stagePicks > 0 && --S.stagePicks > 0) return openStagePick(); // 이번 스테이지 시작에 고를 갈래가 더 남음
   if (S.chestChoice) {
