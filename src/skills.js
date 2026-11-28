@@ -2,7 +2,7 @@
 // 각 스킬의 effects 가 플레이어 기본 수치(player.json)를 바꾼다.
 //   effect: { stat: "dash.speed", op: "mul" | "add" | "set", value }
 // 한 판(run) 동안 쌓이고, 죽으면(reset) 초기화된다.
-import { SKILLS } from './data/index.js';
+import { SKILLS, GAME } from './data/index.js';
 
 export class SkillTree {
   constructor(baseStats) {
@@ -83,6 +83,63 @@ export class SkillTree {
   // 배울 수 있는 스킬 중 무작위 후보 (최대 choiceCount 개)
   randomChoices(rng = Math.random) {
     const pool = this.learnable();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, SKILLS.choiceCount).map((id) => this.byId[id]);
+  }
+
+  // ---- 갈래 선택 (설계안 '갈래를 얻는 법') ----
+  // 갈래: 사슬 트리의 열(결박·투척·분동)과 대시 트리(이동). 한 번 고르면 그 갈래의 다음 단계를 받는다.
+  branchList() {
+    const out = [];
+    const chain = this.trees.chainWeapon;
+    chain.branches.forEach((label, col) => {
+      out.push({ key: `chain${col}`, label, skills: chain.skills.filter((s) => s.pos[0] === col).sort((a, b) => a.pos[1] - b.pos[1]), move: false });
+    });
+    out.push({ key: 'move', label: '이동', skills: [...this.trees.dash.skills].sort((a, b) => a.pos[1] - b.pos[1]), move: true });
+    return out.map((b) => {
+      const tier = b.skills.filter((s) => this.owned.has(s.id)).length;
+      const next = b.skills.find((s) => this.isLearnable(s.id));
+      return { ...b, tier, next };
+    });
+  }
+
+  // 갈래 후보 2개. 키우는 갈래가 있으면 '이어가기 칸'이 70/80/90%(갈래 1/2/3개 이상) 나오고 나머지 한 칸은 키우지 않는 갈래에서, 아니면 둘 다 무작위.
+  // 첫 선택은 4개 중 무작위 2개. 3단계를 완성한 갈래는 빠지고, 무기(사슬) 갈래는 3단계 완성이 하나뿐(이동 갈래는 별도 트랙, 후보 빈도만 낮음)
+  branchChoices(rng = Math.random) {
+    const P = GAME.branchPick;
+    const all = this.branchList();
+    const chainDone = all.some((b) => !b.move && b.tier >= 3);
+    const eligible = all.filter((b) => b.next && !(chainDone && !b.move && b.tier === 2 && b.skills.indexOf(b.next) === 2));
+    const picked = all.filter((b) => b.tier >= 1).length;
+    const weight = (b) => (b.move && picked > 0 ? P.moveWeight : 1); // 첫 선택은 4개가 같은 확률
+    const draw = (list) => {
+      const total = list.reduce((s, b) => s + weight(b), 0);
+      let r = rng() * total;
+      for (const b of list) { r -= weight(b); if (r <= 0) return b; }
+      return list[list.length - 1];
+    };
+    let a, b;
+    const keepers = eligible.filter((x) => x.tier >= 1);
+    const chance = P.continueChance[Math.min(Math.max(picked, 1), P.continueChance.length) - 1];
+    if (picked > 0 && keepers.length && rng() < chance) {
+      a = keepers[Math.floor(rng() * keepers.length)]; // 이어가기 칸 (여러 갈래면 그중 무작위)
+      const fresh = eligible.filter((x) => x.tier === 0);
+      const rest = fresh.length ? fresh : eligible.filter((x) => x !== a);
+      b = rest.length ? draw(rest) : null;
+    } else {
+      a = eligible.length ? draw(eligible) : null;
+      const rest = eligible.filter((x) => x !== a);
+      b = a && rest.length ? draw(rest) : null;
+    }
+    return [a, b].filter(Boolean).map((br) => ({ ...this.byId[br.next.id], branchLabel: br.label, tierLabel: br.tier + 1 }));
+  }
+
+  // 증강 3택1 후보: 공용 증강 트리(태그, page 1)에서 배울 수 있는 것 (무기 스킬은 갈래 선택으로만 얻음)
+  augmentChoices(rng = Math.random) {
+    const pool = this.learnable().filter((id) => (this.trees[this.byId[id].tree].page ?? 0) === 1);
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];

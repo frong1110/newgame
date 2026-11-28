@@ -18,7 +18,7 @@ import { Projectiles } from './projectiles.js';
 import { TagEffects } from './tagEffects.js';
 import { drawHUD, drawVersion } from './hud.js';
 import { drawHudSlots, trackHudMouse } from './hudSlots.js';
-import { chestInReach, drawChests } from './chest.js';
+import { chestInReach, drawChests, drawDoorHint, assignChestKinds, chestChoices } from './chest.js';
 import { shuffled } from './random.js';
 import { drawMenu, drawStageIntro, startButtonRect, stageButtonRect, hitRect } from './menuUI.js';
 
@@ -65,7 +65,10 @@ let stageEntry = GAME.stageMenu.find((s) => s.id === (levelParam ?? 'bind')) ?? 
 let room = 1;
 let clearTimer = -1; // 적을 모두 처치한 뒤 선택 창이 뜨기까지 남은 시간
 let choices = [];
+let choiceHeading = null; // 상자에서 연 선택 창의 제목 { title, sub }
+let branchRooms = 0; // 이번 판에서 갈래 선택 상자가 나온 방 수 (첫 방 제외, 상한 chestRewards.branchCap)
 let chestChoice = false; // 선택 창이 상자에서 열린 것이면 true (고른 뒤 다음 방으로 넘어가지 않고 플레이로 돌아감)
+setChestKinds(); // 처음 읽은 방의 상자 종류 (loadMap 을 거치지 않는 첫 방)
 let selected = 0;
 let treeCursor = 0; // 스킬 트리 화면에서 키보드로 고른 스킬 순서
 let treePage = 0; // 스킬 트리 화면 페이지 (0 무기·이동 트리, 1 공용 증강 태그). T 로 바꾼다
@@ -167,6 +170,7 @@ function startStage(i) {
 function resetRun() {
   skillTree.reset();
   applySkills();
+  room = 1;
   if (roomList && introEnabled) roomList = shuffled(GAME.stages[stageEntry.id]); // 처음부터 다시: 순서도 새로 섞음
   world.chests.forEach((c) => { c.opened = false; });
   if (roomList) loadRoom(0);
@@ -180,10 +184,14 @@ function resetRun() {
 }
 
 // 방 조각 i 를 불러온다: 맵·적을 제자리에서 바꾼다 (다른 모듈이 enemies 배열을 들고 있어서 새로 만들지 않음)
+// 이 방의 상자 종류를 정한다 (첫 방은 갈래 선택, 이후는 증강 4 : 갈래 1, 갈래는 판당 최대 2번 — chest.js)
+function setChestKinds() { branchRooms = assignChestKinds(world.chests, room, branchRooms); }
+
 function loadMap(rows) {
   world.load(rows);
   enemies.length = 0;
   enemies.push(...world.enemySpawns.map((pos) => new Enemy(pos.type, pos)));
+  setChestKinds();
 }
 function loadRoom(i) {
   roomIndex = i;
@@ -194,7 +202,11 @@ function nextRoom() {
   room++;
   // 방 조각 목록이면 다음 조각을 불러옴 (끝나면 처음으로. 스테이지 종료 연출은 아직 없음)
   if (roomList) loadRoom((roomIndex + 1) % roomList.length);
-  else enemies.forEach((e) => e.reset());
+  else {
+    enemies.forEach((e) => e.reset());
+    world.chests.forEach((c) => { c.opened = false; });
+    setChestKinds();
+  }
   showIntro();
 }
 
@@ -219,20 +231,23 @@ function updateChoice() {
 // 상자(chest.js): 적을 모두 처치한 방에서 상자 위에 서서 ↑ 를 누르면 열려 스킬 3택1 창이 뜬다 (문은 상자를 열지 않아도 지나갈 수 있음)
 function tryOpenChest() {
   const c = chestInReach(world, player);
-  if (!c || !doorsOpen() || !Input.wasPressed('ArrowUp')) return;
+  if (!c || !enemiesCleared() || !Input.wasPressed('ArrowUp')) return;
   c.opened = true;
   effects.addTipHit(c.x + c.w / 2, c.y);
   playSfx('tipHit');
-  choices = skillTree.randomChoices();
+  const r = chestChoices(skillTree, c.kind); // 없으면 빈 상자
+  if (!r) return;
+  choices = r.choices;
+  choiceHeading = r.heading;
   selected = 0;
-  if (choices.length) {
-    chestChoice = true;
-    mode = 'choice';
-  } // 더 배울 스킬이 없으면 빈 상자
+  chestChoice = true;
+  mode = 'choice';
 }
 
 // 문이 있는 맵: 적을 모두 잡으면 문이 열리고, 열린 문에 닿으면 다음 방
-function doorsOpen() { return enemies.every((e) => !e.alive); }
+function enemiesCleared() { return enemies.every((e) => !e.alive); }
+// 문은 적을 모두 처치하고, 방에 상자가 있으면 그 상자도 열어야 열린다
+function doorsOpen() { return enemiesCleared() && world.chests.every((c) => c.opened); }
 function updateDoors() {
   if (!doorsOpen()) return;
   const b = { x: player.x, y: player.y, w: player.w, h: player.h };
@@ -337,7 +352,8 @@ function render() {
   const [sx, sy] = effects.shakeOffset();
   const view = { x: Math.round(cam.x + sx), y: Math.round(cam.y + sy), w: cam.w, h: cam.h };
   world.draw(ctx, view, world.doors.length && doorsOpen());
-  drawChests(ctx, view, world, player, doorsOpen(), performance.now() / 1000);
+  drawChests(ctx, view, world, player, enemiesCleared(), performance.now() / 1000);
+  drawDoorHint(ctx, view, world, player, enemiesCleared());
   effects.drawUnder(ctx, view);
   for (const e of enemies) e.draw(ctx, view);
   drawBindChains(ctx, view, player, enemies, effects.transfers);
@@ -351,7 +367,7 @@ function render() {
 
 function renderOverlay() {
   if (isTouch) setTouchPanelOpen(mode !== 'play');
-  if (mode === 'choice') drawChoicePanel(ctx, choices, selected, skillTree, room);
+  if (mode === 'choice') drawChoicePanel(ctx, choices, selected, skillTree, room, chestChoice ? choiceHeading : undefined);
   else if (mode === 'intro') drawStageIntro(ctx, canvas, intro);
   else if (mode === 'tree') drawTreePanel(ctx, skillTree, skillTree.orderedIds(treePage)[treeCursor], treePage);
 }

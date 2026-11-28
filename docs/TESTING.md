@@ -206,3 +206,7 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 ## 상자·방 순서 무작위 (0.6.11)
 - `?level=cells`: 적이 남은 채 상자(`world.chests[0]`) 위에서 ↑ → 안 열림. 적 전멸 후 ↑ → `opened`=true, mode 'choice' 3개, Digit1 → 스킬 +1, mode 'play', room 그대로. 다시 ↑ → 아무 일 없음. R → 다시 닫힘.
 - 메뉴에서 '버려진 감옥'을 여러 번 시작하면 `__game.roomOrder` 가 판마다 다른 순열(모두 cells·pit·labor·gallery 한 번씩). 배너 소제목과 로드된 첫 방이 일치. `?level=stage1` 직접 시작은 항상 `cells,pit,labor,gallery`. 주의: 배너(2.2초) 중에는 Esc/Enter 가 무시되므로 반복 시작할 때 2.4초씩 기다릴 것.
+
+## 상자 종류·갈래 선택·잠긴 문 (0.6.12)
+- `?level=stage1`: 첫 방 상자 `kind`='branch'. 적 전멸 후 문에 가도 안 넘어가고("상자를 열어야…"), 상자 ↑ → 갈래 선택 창(후보 2개, `branchLabel`·`tierLabel`), 고른 뒤 문으로 가면 다음 방. 이후 방 상자는 약 80% 증강(태그 3택1)·20% 갈래, 갈래는 판당 최대 2번.
+- 확률(브라우저에서 `skillTree.branchChoices(rng)` 에 첫 값만 바꾼 rng 를 넣어 임계값 확인): 갈래 1개(`cw_bind`) 이어가기 칸은 rng<0.7 일 때만 `cw_taut`, 갈래 2개는 0.8. `learn` 은 선행 스킬을 자동으로 배우지 않으니 시나리오를 만들 땐 `learnWithRequirements` 를 쓸 것. 결박 완성 + 투척 2단계면 `cw_flail_storm`·결박은 후보에 안 나옴, 이동 3단계(`dash_hunter`)는 나옴.
