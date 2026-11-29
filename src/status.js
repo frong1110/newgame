@@ -59,8 +59,11 @@ export function updateStatus(e, dt) {
 export function speedMul(e) {
   const s = e.status;
   const base = 1 - (Status.hooks.baseSlow?.() ?? 0); // 한겨울: 모든 적 상시 둔화
-  if (s.slowStacks <= 0) return base;
-  return Math.max(TAGS.ice.slowMinSpeedMul, TAGS.ice.slowSpeedMul - (Status.hooks.slowBonus?.() ?? 0)) * base;
+  // 엘리트(stats.slowMul 0.5)는 둔화 강도가 절반만 통한다
+  const sm = e.stats.slowMul ?? 1;
+  const slowed = (m) => 1 - (1 - m) * sm;
+  if (s.slowStacks <= 0) return slowed(base);
+  return slowed(Math.max(TAGS.ice.slowMinSpeedMul, TAGS.ice.slowSpeedMul - (Status.hooks.slowBonus?.() ?? 0)) * base);
 }
 
 export function isFrozen(e) {
@@ -71,6 +74,7 @@ export function isFrozen(e) {
 export function applyShock(e, time) {
   const s = e.status;
   if (!e.alive || e.boss || s.ctrlImmune > 0 || s.freeze > 0) return false;
+  time *= e.stats.ccTimeMul ?? 1; // 엘리트는 CC 시간이 절반
   s.shock = Math.max(s.shock, time);
   e.stunTimer = Math.max(e.stunTimer, time);
   return true;
@@ -79,6 +83,7 @@ export function applyShock(e, time) {
 export function applyFreeze(e, time) {
   const s = e.status;
   if (!e.alive || e.boss || s.ctrlImmune > 0 || s.freeze > 0) return false;
+  time *= e.stats.ccTimeMul ?? 1;
   s.freeze = time;
   s.slowStacks = 0;
   s.slowTimer = 0;

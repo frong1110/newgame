@@ -51,8 +51,9 @@ export class TagEffects {
           const o = alive[Math.floor(this.rng() * alive.length)];
           const [ox, oy] = center(o);
           this.effects.addBolt(ox, oy - 220, ox, oy);
-          o.takeShare(TAGS.aug.stormEyeDamage * this.player.chainDamage);
-          applyShock(o, TAGS.lightning.stunTime[0]);
+          const dmg = TAGS.aug.stormEyeDamage * this.player.chainDamage;
+          o.takeShare(dmg);
+          this.lightning(o, dmg, Math.max(0, this.stage('lightning'))); // 낙뢰는 번개 공명(스턴·연쇄)을 100% 발동. 연쇄는 다시 낙뢰를 부르지 않음
         }
       }
     } else this.stormTimer = 0;
