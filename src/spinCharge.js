@@ -121,7 +121,6 @@ export class PlayerSpin {
 
   // 도는 분동이 적에게 닿으면 (채찍 폭풍) 피해 + 회전 스택
   spinHits(enemies) {
-    if (!this.stormOn && !this.weapon.storeEnabled) return;
     const W = this.weapon, r = this.spinRadius;
     const cx = this.x + this.w / 2, cy = this.y + this.h / 2;
     for (const e of enemies) {
@@ -130,9 +129,9 @@ export class PlayerSpin {
       if (Math.hypot(dx, dy) > r) continue;
       this.spinHitCd.set(e, W.stormHitCooldown);
       if (W.storeEnabled) this.storeCharges = Math.min(W.storeMax, this.storeCharges + 1); // 쳐내기 축적: 적에게 닿을 때마다 충전 (적 한 명당 stormHitCooldown 에 1회)
-      if (!this.stormOn) continue;
-      e.takeHit(W.stormHitDamage * this.chainDamage, Math.sign(e.x + e.w / 2 - cx) || 1, W.deflectKnockbackX, W.deflectKnockbackY, `spin${this.attackId}-${this.spinHitSeq++}`);
-      this.addSpinStack();
+      // 접촉 피해: 회전 차지 스킬 3(= 기본 공격의 30%), 채찍 폭풍 스킬 10(= 기본 공격과 같음) — 사슬 데미지 배수 (chargeHitDamage·stormHitDamage)
+      e.takeHit((this.stormOn ? W.stormHitDamage : W.chargeHitDamage) * this.chainDamage, Math.sign(e.x + e.w / 2 - cx) || 1, W.deflectKnockbackX, W.deflectKnockbackY, `spin${this.attackId}-${this.spinHitSeq++}`);
+      if (this.stormOn) this.addSpinStack();
     }
   }
 
