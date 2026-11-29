@@ -40,6 +40,14 @@ function valueOf(row, player) {
   return { now: fmt(row.fmt, now), base: Math.abs(now - base) > 1e-9 ? fmt(row.fmt, base) : null, raw: now };
 }
 
+// 증강 목록 스크롤: 한 번에 STATUS_VISIBLE 개를 보여 주고 휠·↑↓·터치 드래그로 한 칸씩 움직인다
+const STATUS_VISIBLE = 8;
+let scroll = 0;
+export function resetStatusScroll() { scroll = 0; }
+export function scrollStatus(delta, total) {
+  scroll = Math.max(0, Math.min(Math.max(0, total - STATUS_VISIBLE), scroll + delta));
+}
+
 export function drawStatusPanel(ctx, player, skillTree, mouse = null) {
   let tip = null; // 마우스가 올라간 태그 { name, count }
   ctx.fillStyle = 'rgba(8,12,20,0.95)';
@@ -51,7 +59,8 @@ export function drawStatusPanel(ctx, player, skillTree, mouse = null) {
   text(ctx, '증강', 60, 112, { size: 18, bold: true, color: '#78d6ff' });
   const augs = skillTree.augments;
   if (!augs.length) text(ctx, '아직 증강이 없어요 (상자를 열면 얻어요)', 60, 145, { size: 14, color: '#8fa3bb' });
-  augs.slice(0, 8).forEach((a, i) => {
+  scroll = Math.max(0, Math.min(Math.max(0, augs.length - STATUS_VISIBLE), scroll));
+  augs.slice(scroll, scroll + STATUS_VISIBLE).forEach((a, i) => {
     const def = AUGMENTS.list.find((x) => x.id === a.id);
     const R = AUGMENTS.rarities[a.rarity];
     const y = 142 + i * 40;
@@ -67,7 +76,14 @@ export function drawStatusPanel(ctx, player, skillTree, mouse = null) {
     text(ctx, `· ${R.name}`, tx, y, { size: 13, color: R.color });
     text(ctx, augmentText(def, a.rarity), 60, y + 18, { size: 13, color: '#cfd8e3' });
   });
-  if (augs.length > 8) text(ctx, `… 외 ${augs.length - 8}개`, 60, 142 + 7 * 40 + 38, { size: 13, color: '#8fa3bb' });
+  if (augs.length > STATUS_VISIBLE) { // 스크롤 막대 + 위치 안내
+    const top = 128, h = STATUS_VISIBLE * 40 - 4;
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(472, top, 4, h);
+    ctx.fillStyle = '#78d6ff';
+    ctx.fillRect(472, top + (h * scroll) / augs.length, 4, (h * STATUS_VISIBLE) / augs.length);
+    text(ctx, `휠 · ↑↓ 로 스크롤 (${scroll + 1}–${Math.min(augs.length, scroll + STATUS_VISIBLE)} / ${augs.length})`, 60, 142 + 7 * 40 + 38, { size: 13, color: '#8fa3bb' });
+  }
 
   // 오른쪽: 현재 스탯 (기본값에서 달라진 것은 '기본 → 현재' 로 강조)
   text(ctx, '스탯', 500, 112, { size: 18, bold: true, color: '#78d6ff' });
