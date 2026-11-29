@@ -2,6 +2,7 @@
 //   - 방패는 바라보는 쪽(enemy.dir)에 있다. 앞에서 들어오는 직접 타격(휘두르기·투척 충돌 등)은 막혀 피해가 거의 없고(blockDamageMul),
 //     방패에 부딪힌 플레이어가 가까이 있으면 결정 방패가 반격해 플레이어가 피해를 입는다(counterRange·counterCooldown).
 //   - 뒤에서 치거나 상태이상·번개 연쇄·폭발 같은 '나눠 받는 피해'(takeShare)는 방패와 상관없다.
+//   - 정면으로 막은 뒤 lockTime(1.5초) 동안은 방향을 고정하고 움직이지도 공격하지도 않는다(뒤를 칠 틈). 뒤에서 치면 방패를 무시하고 피해 backDamageMul(+20%).
 //   - 공격(휘두름·후딜) 중에는 방패가 내려가 빈틈이 된다. C 당기기를 맞히면 무거운 적이라 끌려오지 않고 대신 방패가 벗겨져 breakTime 동안 막지 못한다.
 // 수치는 enemies.json 의 shield 항목. 상태는 enemy.shieldBreak(벗겨진 남은 시간)·counterTimer·blockFlash·blocked.
 export const shieldCfg = (e) => e.stats.shield ?? null;
@@ -22,6 +23,10 @@ export function blocksHit(e, fromDir) {
 export function onBlock(e, damage, player) {
   const S = shieldCfg(e);
   e.blocked = true;
+  if (e.facingLock <= 0) { // 막은 뒤 방향 고정: 공격 취소, 그동안 돌아서지도 움직이지도 않음
+    e.facingLock = S.lockTime;
+    e.ai?.interrupt?.();
+  }
   e.blockFlash = 0.15;
   e.hp -= damage * S.blockDamageMul;
   if (player && e.counterTimer <= 0 && Math.abs(player.x + player.w / 2 - (e.x + e.w / 2)) <= S.counterRange && Math.abs(player.y - e.y) < e.h) {
@@ -29,6 +34,9 @@ export function onBlock(e, damage, player) {
     player.hurt(Math.sign(player.x + player.w / 2 - (e.x + e.w / 2)) || e.dir); // 반격: 방패에 부딪힌 충격
   }
 }
+
+// 뒤에서 들어온 타격(공격한 쪽이 바라보는 쪽의 반대)은 방패를 무시하고 피해가 늘어난다
+export const backHitMul = (e, fromDir) => (shieldCfg(e) && fromDir !== 0 && e.dir === fromDir ? e.stats.shield.backDamageMul : 1);
 
 // 방패 벗기기 (C 당기기): breakTime 동안 막지 못하고 잠깐 경직
 export function breakShield(e) {
@@ -41,6 +49,7 @@ export function breakShield(e) {
 export function updateShield(e, dt) {
   if (e.shieldBreak > 0) e.shieldBreak -= dt;
   if (e.counterTimer > 0) e.counterTimer -= dt;
+  if (e.facingLock > 0) e.facingLock -= dt;
   if (e.blockFlash > 0) e.blockFlash -= dt;
 }
 
