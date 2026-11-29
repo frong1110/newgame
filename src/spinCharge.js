@@ -104,11 +104,14 @@ export class PlayerSpin {
           this.tapPending = false;
           this.charging = true;
           this.chargeLevel = 0;
+          this.chargeElapsed = 0; // 차징을 시작한 뒤 흐른 시간 (chargeMaxTime 이 되면 자동 방출)
         }
       }
     }
     if (!this.charging) return;
     if (!down) return this.releaseCharge_(enemies);
+    this.chargeElapsed += dt;
+    if (this.chargeElapsed >= W.chargeMaxTime) return this.releaseCharge_(enemies); // 최대 유지 시간이 지나면 키를 계속 눌러도 자동으로 방출
 
     const speedMul = 1 + (this.stormOn ? this.spinStacks * W.stormChargeSpeedPerStack : 0);
     this.chargeLevel = Math.min(1, this.chargeLevel + (dt / W.chargeTime) * speedMul);

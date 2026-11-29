@@ -159,6 +159,7 @@
     "chargeCooldown": 3.0,
     "chargeHoldThreshold": 0.15,
     "chargeTime": 0.8,
+    "chargeMaxTime": 2.5,
     "chargeReleaseStep": 2,
     "chargeMoveMultiplier": 0.4,
     "chargeSpeedBonus": 0.5,
