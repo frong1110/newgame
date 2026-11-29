@@ -268,3 +268,6 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 
 ## 방패적은 요요에 끌려오지 않음 (0.7.8)
 - `?level=pit`, `cw_spin_throw` 를 배우고 땅에 일반 돌격형 → 철갑 간수 앞 120/200px 에 두고(셋째는 없앰) 앞+C: `flight.dragged` 가 비어 있음(`yoyoDraggable:false`). 같은 조건에서 `stats.yoyoDraggable` 를 지우면 `dragged` 에 shieldGuard 가 들어감. 셋째 일반 적(260px)을 두면 그 적만 끌려옴.
+
+## 방패적 붙잡기·끌어모으기 제외 (0.7.9)
+- `?level=pit`, 일반 돌격형 둘 + 철갑 간수를 가까이(땅 위) 두고 `cw_flail_storm` 를 배운 뒤 C 를 길게 누르면 `player.flail.held` 에 charger 만 있음. `cw_taut` 를 배우고 셋 다 묶은 상태(`chainTimer`·`bindTimer`>0, `bindAnchor='player'`)에서 `bindPull.tryStart()` 의 `state.targets` 에 charger 둘만 있음. `stats.heavy=false` 로 바꾸면 셋 다 들어감.

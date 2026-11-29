@@ -29,7 +29,7 @@ export class BindPull {
   tryStart() {
     const W = this.W;
     if (!this.player.usesChainWeapon || !W.tautEnabled || this.state) return false;
-    const targets = this.bound();
+    const targets = this.bound().filter((e) => !e.stats.heavy); // 무거운 적(방패형)은 묶여 있어도 끌려가지 않음
     if (targets.length < 2) return false;
     const cs = targets.map(center);
     const cx = cs.reduce((s, c) => s + c[0], 0) / cs.length, cy = cs.reduce((s, c) => s + c[1], 0) / cs.length;
