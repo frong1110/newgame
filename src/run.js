@@ -176,6 +176,33 @@ export function updateChoice() {
   if (['Enter', 'Space', 'KeyX'].some((k) => Input.wasPressed(k))) pickSkill(S.selected);
 }
 
+// ---- 게임 오버 ----
+
+// 체력이 0 이 되면 게임 오버: 게임이 멈추고 화면이 어두워진다
+export function enterGameOver() {
+  S.mode = 'gameover';
+  S.gameOver = { t: 0, room: S.room };
+  S.pendingClick = null;
+}
+
+// 게임 오버 화면 입력: 잠깐(gameOverDelay) 뒤 Enter/Space/X/클릭 = 새로 시작, Esc = 스테이지 선택(메뉴로 시작한 판만)
+export function updateGameOver(dt) {
+  const go = S.gameOver;
+  go.t += dt;
+  const click = S.pendingClick;
+  S.pendingClick = null;
+  if (go.t < GAME.gameOverDelay) return;
+  const fromMenu = S.introEnabled && S.stageEntry;
+  if (fromMenu && Input.wasPressed('Escape')) {
+    S.mode = 'menu';
+    S.menuPage = 'select';
+    return;
+  }
+  if (!(click || ['Enter', 'Space', 'KeyX'].some((k) => Input.wasPressed(k)))) return;
+  if (fromMenu) startStage(GAME.stageMenu.findIndex((s) => s.id === S.stageEntry.id)); // 같은 스테이지를 새로: 스킬 초기화·방 새로 뽑기·갈래 선택
+  else resetRun(); // 테스트 주소(?level=)로 시작한 판은 그 자리에서 처음부터
+}
+
 // ---- 상자·문·방 클리어 ----
 
 // 상자(chest.js): 적을 모두 처치한 방에서 상자 위에 서서 ↑ 를 누르면 열려 증강 3택1 창이 뜬다 (문은 상자를 열어야 열림)

@@ -73,3 +73,28 @@ export function drawStageIntro(ctx, canvas, intro) {
   ctx.globalAlpha = 1;
   ctx.textAlign = 'left';
 }
+
+// 게임 오버 화면: 서서히 어두워지며 제목·도달한 방·안내가 나온다. go = { t(흐른 시간), room }, delay = 입력을 받기까지의 시간
+export function drawGameOver(ctx, canvas, go, delay, canRestartToStage) {
+  const fade = Math.min(1, go.t / 0.6);
+  ctx.fillStyle = `rgba(20,0,6,${0.78 * fade})`;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.globalAlpha = fade;
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ff5d6c';
+  ctx.font = 'bold 54px sans-serif';
+  ctx.fillText('게임 오버', canvas.width / 2, canvas.height / 2 - 30);
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.font = '18px sans-serif';
+  ctx.fillText(`방 ${go.room} 에서 쓰러졌어요 · 스킬과 증강은 모두 초기화돼요`, canvas.width / 2, canvas.height / 2 + 12);
+  if (go.t >= delay) {
+    ctx.fillStyle = Math.floor(go.t * 2) % 2 ? '#ffffff' : '#ffcc4d';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText('Enter / Space / X / 클릭: 다시 시작', canvas.width / 2, canvas.height / 2 + 62);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.font = '14px sans-serif';
+    if (canRestartToStage) ctx.fillText('Esc: 스테이지 선택', canvas.width / 2, canvas.height / 2 + 90);
+  }
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'left';
+}
