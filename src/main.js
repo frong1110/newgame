@@ -9,7 +9,7 @@ import { Player } from './player.js';
 import { Enemy } from './enemy.js';
 import { SkillTree } from './skills.js';
 import { drawChoicePanel, drawTreePanel } from './skillUI.js';
-import { drawStatusPanel } from './statusUI.js';
+import { drawStatusPanel, scrollStatus, resetStatusScroll } from './statusUI.js';
 import { setupTouchControls, setTouchPanelOpen } from './touch.js';
 import { playSfx } from './audio.js';
 import { Effects } from './effects.js';
@@ -73,6 +73,23 @@ canvas.addEventListener('click', (e) => {
   S.pendingClick = { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height, touch: e.pointerType === 'touch' };
 });
 
+// 상태 창(Tab) 증강 목록 스크롤: 마우스 휠, 터치 세로 드래그 (키보드 ↑↓ 는 update 에서)
+let wheelAcc = 0, dragY = null;
+canvas.addEventListener('wheel', (e) => {
+  if (S.mode !== 'status') return;
+  e.preventDefault();
+  wheelAcc += e.deltaY;
+  const steps = Math.trunc(wheelAcc / 40);
+  if (steps) { scrollStatus(steps, skillTree.augments.length); wheelAcc -= steps * 40; }
+}, { passive: false });
+canvas.addEventListener('pointerdown', (e) => { if (S.mode === 'status') dragY = e.clientY; });
+canvas.addEventListener('pointermove', (e) => {
+  if (S.mode !== 'status' || dragY == null || e.pointerType !== 'touch') return;
+  const steps = Math.trunc((dragY - e.clientY) / 30); // 위로 끌면 아래 항목
+  if (steps) { scrollStatus(steps, skillTree.augments.length); dragY = e.clientY; }
+});
+window.addEventListener('pointerup', () => { dragY = null; });
+
 // ---- 한 프레임 진행 ----
 
 function update(dt) {
@@ -93,8 +110,13 @@ function update(dt) {
   }
 
   // Tab: 증강·스탯 창 (플레이 중에만 열고, 열려 있으면 Tab 이나 Esc 로 닫음)
-  if (Input.wasPressed('Tab') && (S.mode === 'play' || S.mode === 'status')) S.mode = S.mode === 'play' ? 'status' : 'play';
+  if (Input.wasPressed('Tab') && (S.mode === 'play' || S.mode === 'status')) {
+    S.mode = S.mode === 'play' ? 'status' : 'play';
+    if (S.mode === 'status') resetStatusScroll();
+  }
   if (S.mode === 'status') {
+    if (Input.wasPressed('ArrowDown')) scrollStatus(1, skillTree.augments.length);
+    if (Input.wasPressed('ArrowUp')) scrollStatus(-1, skillTree.augments.length);
     if (Input.wasPressed('Escape')) S.mode = 'play';
     return Input.endFrame();
   }
