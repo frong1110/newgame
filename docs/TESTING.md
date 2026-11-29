@@ -298,3 +298,6 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 
 ## 분동 갈래 문서 반영 (0.8.8)
 - `learnWithRequirements('cw_deflect_store')` 후 `stats.chainWeapon`: `chargeLengthMul`=1.3, `reflectFanAngle`=15, `stormHitDamage × player.chainDamage`=3. 투사체 3발을 쳐내 저장한 뒤 방출하면 `projectiles.list` 의 반사 탄 각도가 -7.5°·0°·7.5°(전체 퍼짐 15°).
+
+## 회전 차지 자동 방출 (0.8.9)
+- `learnWithRequirements('cw_spin_charge')` 후 X 를 계속 누르고 틱을 돌리면 `player.charging` 이 정확히 2.5초(300틱) 뒤 꺼지고 방출 휘두르기가 시작됨(`attackTimer`>0, `chargeCooldownTimer`≈3). 1초만 누르고 놓으면 평소처럼 1초에 방출.
