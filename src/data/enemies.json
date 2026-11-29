@@ -178,7 +178,7 @@
   "executioner": {
     "width": 40,
     "height": 52,
-    "maxHp": 600,
+    "maxHp": 500,
     "moveSpeed": 40,
     "gravity": 2200,
     "maxFallSpeed": 900,
