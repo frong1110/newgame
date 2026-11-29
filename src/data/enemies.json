@@ -145,6 +145,7 @@
       "activeTime": 0.14,
       "recoverTime": 0.7,
       "cooldown": 0.4
-    }
+    },
+    "yoyoDraggable": false
   }
 }
