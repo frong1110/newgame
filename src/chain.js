@@ -15,6 +15,7 @@
 import { GAME } from './data/index.js';
 import { moveAndCollide, overlaps, overlapsSolid } from './physics.js';
 import { emitTag } from './tags.js';
+import { shieldUp, breakShield } from './shield.js';
 import { startYoyo } from './yoyo.js';
 
 const SUBSTEP = 4; // 사슬 끝이 한 번에 움직이는 최대 거리(px). 얇은 지형을 뚫지 않게
@@ -123,7 +124,14 @@ export class Chain {
 
       const hook = { x: this.hx - C.hookSize / 2, y: this.hy - C.hookSize / 2, w: C.hookSize, h: C.hookSize };
       const enemy = enemies.find((e) => e.alive && overlaps(hook, e));
-      if (enemy && C.onEnemy === 'pull' && (enemy.boss || enemy.pullLockTimer > 0)) {
+      if (enemy && C.onEnemy === 'pull' && shieldUp(enemy)) {
+        // 방패형: 무거워서 끌려오지 않지만, 당기기가 방패를 벗겨 낸다
+        breakShield(enemy);
+        enemy.flashTimer = enemy.stats.hitFlashTime;
+        this.phase = 'retract';
+        return;
+      }
+      if (enemy && C.onEnemy === 'pull' && (enemy.boss || enemy.pullLockTimer > 0 || enemy.stats.heavy)) {
         // 당기기 면역: 보스 본체, 방금 당긴 적(같은 적은 repullLock 초 동안 다시 못 당김). 맞은 것처럼 번쩍이고 사슬은 되감김
         enemy.flashTimer = enemy.stats.hitFlashTime;
         this.phase = 'retract';

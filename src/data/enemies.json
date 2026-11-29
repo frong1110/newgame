@@ -109,5 +109,40 @@
       "recoverTime": 0.6,
       "cooldown": 0.3
     }
+  },
+  "shieldGuard": {
+    "width": 36,
+    "height": 36,
+    "maxHp": 300,
+    "moveSpeed": 30,
+    "gravity": 2200,
+    "maxFallSpeed": 900,
+    "knockbackDecel": 1400,
+    "stunTime": 0.2,
+    "hitFlashTime": 0.1,
+    "respawnTime": 0,
+    "thrownGravity": 700,
+    "color": "#6b7f94",
+    "bindCooldown": 1.5,
+    "heavy": true,
+    "shield": {
+      "blockDamageMul": 0.1,
+      "counterRange": 90,
+      "counterCooldown": 1.0,
+      "breakTime": 4,
+      "breakStun": 0.6
+    },
+    "ai": {
+      "type": "melee",
+      "aggroRange": 380,
+      "aggroDy": 70,
+      "approachSpeed": 45,
+      "meleeRange": 48,
+      "meleeReach": 50,
+      "windupTime": 0.5,
+      "activeTime": 0.14,
+      "recoverTime": 0.7,
+      "cooldown": 0.4
+    }
   }
 }

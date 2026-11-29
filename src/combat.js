@@ -93,13 +93,17 @@ export function resolveCombat(player, enemies, effects, hitstop) {
         player.execBuffSwing = player.attackId; // 처형 3단계: 이번 휘두르기 전체가 강화, 다음 휘두르기부터는 소모됨
         player.execBuffTimer = 0;
       }
-      if (hit.tip) {
+      if (e.blocked) { // 방패에 막힘: 불꽃만, 결박·태그 효과 없음
+        const bp = hit.point ?? [e.x + (e.dir > 0 ? e.w : 0), e.y + e.h / 2];
+        effects.addTipHit(bp[0], bp[1]);
+        playSfx('tipHit');
+      } else if (hit.tip) {
         effects.addTipHit(hit.point[0], hit.point[1]);
         playSfx('tipHit');
         if (hit.bind > 0) bindWithCap(player, enemies, e, hit.bind, hit.chain); // 감기: 캐릭터와 사슬로 이어 묶음 (동시에 bindMaxTargets 명까지)
         // 태그 효과 연결 지점: 휘두르기 끝부분 적중(채찍 폭풍 최대 스택 방출은 releaseHit)
         if (player.usesChainWeapon) emitTag(hit.max ? 'releaseHit' : 'tipHit', { enemy: e, damage: hit.damage, point: hit.point });
-      } else if (player.usesChainWeapon) emitTag('bodyHit', { enemy: e, damage: hit.damage, point: hit.point }); // 몸통 적중도 부가 연결 지점(확률 절반)
+      } else if (player.usesChainWeapon && !e.blocked) emitTag('bodyHit', { enemy: e, damage: hit.damage, point: hit.point }); // 몸통 적중도 부가 연결 지점(확률 절반)
     }
     // 요요 투척: 벽에 부딪힘(더 큰 충격)·도착 마무리 타격 이펙트
     if (e.yoyoFx) {
