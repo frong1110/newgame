@@ -280,3 +280,7 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 - 방 로드: `?level=guards|vein|twofloor|exec` 마다 적 종류·수(guards: 돌격 1·방패 2·자폭 1, vein: 자폭 8·돌격·근접·원거리 각 1, twofloor: 돌격 2·원거리 2·근접 1·방패 1, exec: 사형집행인 1·돌격 2·근접 1·원거리 2)와 문 2·상자 1. `?level=pit` 은 방패 없음(근접 1), `?level=labor` 는 자폭 3·방패 1.
 - 방 순서: `import('/src/random.js').stageRoomPlan(GAME.stageLayout.stage1)` 3000번 → 항상 `cells` 로 시작·`exec` 로 끝, 길이 5~6(전투 4~5 + 엘리트), 중복 없음, 1번째 ≤1·2~3번째 ≤2·4번째부터 ≤3 난이도.
 - 사형집행인(`?level=exec`): 300px 앞에 플레이어를 두고 틱을 돌리면 `ai.state` 가 aim → drag → windup → active → recover 로 가고 플레이어가 끌려와(약 200px 이상) `dragStop` 부근에서 멈추며 체력 1 감소. 조준 잠금 즈음 `player.dodgeTimer`>0 이면 빗나감(체력 감소 없음). 회귀 재생 기록은 바꾸기 전과 완전히 같아야 함.
+
+## 카메라 시야 띠 (0.8.3)
+- 어느 방이든(`?level=cells|twofloor|exec|pit`) 월드 그림이 화면 위 384px(캔버스 좌표) 안에서 잘리고 그 아래는 비어 HUD 만 보임. 독방 복도는 바닥이 띠 맨 아래에 붙고, 2층 감시대에서 플레이어를 발판 위(`player.y`≈100)에 두고 몇 초 틱을 돌리면 카메라가 따라 올라가 플레이어가 띠 안에 보임. 상태·회귀 재생에는 영향 없음(그리기만 바뀜).
+- 방 조각 몬스터 대조: 문서 `stage1.json` 의 몬스터 글자 좌표와 `levels/*.txt` 를 비교해 추가·누락이 없어야 함(예외: `cells` 의 근접형 4번째).

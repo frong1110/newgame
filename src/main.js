@@ -40,7 +40,8 @@ const skillTree = new SkillTree(PLAYER);
 const player = new Player(world.spawn.x, world.spawn.y, skillTree.stats);
 const enemies = world.enemySpawns.map((pos) => new Enemy(pos.type, pos));
 Enemy.target = player; // 돌격형 같은 적이 쫓는 대상
-const cam = { x: 0, y: 0, w: canvas.width, h: canvas.height };
+// 카메라: 세로 시야는 독방 복도 높이(game.json cameraViewHeight, 12타일)로 두고, 그 아래 띠는 하단 HUD(슬롯·하트) 자리로 비워 몹이 가려지지 않게 한다. 천장이 더 높은 방은 플레이어를 따라 위아래로 움직인다
+const cam = { x: 0, y: 0, w: canvas.width, h: GAME.cameraViewHeight };
 const effects = new Effects();
 installBindHooks(player, enemies, effects);
 const projectiles = new Projectiles(); // 분동 갈래 쳐내기 대상 (P 키로 테스트 발사)
@@ -152,6 +153,10 @@ function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const [sx, sy] = effects.shakeOffset();
   const view = { x: Math.round(cam.x + sx), y: Math.round(cam.y + sy), w: cam.w, h: cam.h };
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 0, canvas.width, cam.h); // 월드는 시야 띠 안에만 그린다 (아래는 HUD 자리)
+  ctx.clip();
   world.draw(ctx, view, world.doors.length && doorsOpen());
   drawChests(ctx, view, world, player, enemiesCleared(), performance.now() / 1000);
   drawDoorHint(ctx, view, world, player, enemiesCleared());
@@ -163,6 +168,7 @@ function render() {
   projectiles.draw(ctx, view);
   player.draw(ctx, view);
   effects.drawOver(ctx, view);
+  ctx.restore();
   drawHUD(ctx, canvas, { player, enemies, skillTree, room: S.room, isTouch });
   drawHudSlots(ctx, canvas, player, isTouch || S.mode !== 'play' ? null : hudMouse(), isTouch); // 창이 열려 있으면 슬롯 툴팁을 끔
 }
