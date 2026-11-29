@@ -3,6 +3,7 @@
 import { ENEMIES, GAME, TAGS } from './data/index.js';
 import { moveAndCollide, approach } from './physics.js';
 import { newStatus, updateStatus, speedMul, isFrozen } from './status.js';
+import { blocksHit, onBlock, updateShield, drawShield } from './shield.js';
 import { ChargerAI } from './chargerAI.js';
 import { RangedAI } from './rangedAI.js';
 import { MeleeAI } from './meleeAI.js';
@@ -58,6 +59,10 @@ export class Enemy {
     this.blast = null; // 날려진 뒤 벽·바닥에 닿아 터질 폭발 정보 (combat.js 가 한 번 처리)
     this.pullLockTimer = 0; // 방금 당긴 적은 이 시간 동안 다시 당길 수 없음 (pullChain.repullLock)
     this.grabbable = true; // false 면 철퇴 폭풍이 붙잡지 못함 (보스 본체 등)
+    this.shieldBreak = 0; // 방패형: 방패가 벗겨진 남은 시간 (shield.js)
+    this.counterTimer = 0;
+    this.blockFlash = 0;
+    this.blocked = false; // 마지막 타격이 방패에 막혔는가 (결박·태그 효과를 막는 데 씀)
     this.push = null; // 정해진 x 까지 미끄러지듯 밀려나는 중이면 { x, speed, stun } (내리꽂기)
   }
 
@@ -73,6 +78,7 @@ export class Enemy {
     }
 
     this.flashTimer -= dt;
+    if (S.shield) updateShield(this, dt);
     this.pullLockTimer -= dt;
     updateStatus(this, dt);
     if (!this.alive) return;
@@ -243,6 +249,12 @@ export class Enemy {
   takeHit(damage, fromDir, knockX, knockY, hitId) {
     if (!this.alive || hitId === this.lastHitId) return false;
     this.lastHitId = hitId;
+    this.blocked = false;
+    if (blocksHit(this, fromDir)) { // 방패형: 앞에서 오는 타격은 막힘
+      onBlock(this, damage, Enemy.target);
+      if (this.hp <= 0) this.die();
+      return true;
+    }
     damage *= Enemy.hooks.damageMul?.(this) ?? 1;
     if (this.bindTimer > 0) damage *= 1 + (Enemy.target?.stats?.bindDamageBonus ?? 0); // 조임목 증강: 속박 중인 적에게 추가 피해
     const crit = Enemy.hooks.critChance?.(this) ?? 0; // 정전기·동상·끝맺음 증강: 조건부 치명타
@@ -345,6 +357,7 @@ export class Enemy {
       ctx.closePath();
       ctx.fill();
     }
+    drawShield(ctx, px, py, this);
     // 체력 막대 + 상태이상 표시
     const bw = 40, bx = px + this.w / 2 - bw / 2;
     ctx.fillStyle = 'rgba(255,255,255,0.25)';
