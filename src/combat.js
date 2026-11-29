@@ -6,7 +6,8 @@
 import { overlaps } from './physics.js';
 import { playSfx } from './audio.js';
 import { bindWithCap } from './bindChains.js';
-import { emitTag } from './tags.js';
+import { emitTag, tagStage } from './tags.js';
+import { TAGS } from './data/index.js';
 
 // 내리꽂기: 몸쪽 ~ 분동이 떨어진 지점(left~right), 위로 height 안의 적에게 큰 피해
 function resolveSlam(player, enemies, effects, hitstop) {
@@ -119,8 +120,12 @@ export function resolveCombat(player, enemies, effects, hitstop) {
         effects.addTipHit(hit.point[0], hit.point[1]);
         playSfx('tipHit');
         if (hit.bind > 0) bindWithCap(player, enemies, e, hit.bind, hit.chain); // 감기: 캐릭터와 사슬로 이어 묶음 (동시에 bindMaxTargets 명까지)
+        else if (player.usesChainWeapon && tagStage(player, 'bind') >= 0) bindWithCap(player, enemies, e, TAGS.bind.tagBindTime, TAGS.bind.tagChainTime, false, { capBase: 0 }); // 구속 태그: 결박 갈래가 없어도 끝부분 적중 시 상한(태그 보너스)만큼 묶임
         // 태그 효과 연결 지점: 휘두르기 끝부분 적중(채찍 폭풍 최대 스택 방출은 releaseHit)
         if (player.usesChainWeapon) emitTag(hit.max ? 'releaseHit' : 'tipHit', { enemy: e, damage: hit.damage, point: hit.point });
+      } else if (!player.usesChainWeapon && !e.blocked && tagStage(player, 'bind') >= 0 && Math.random() < TAGS.bind.swordChance) {
+        // 구속 태그, 사슬이 아닌 무기: 적중 시 20% 로 0.5초 속박 (기본 상한 2명, 사슬 없이 제자리에 묶임)
+        bindWithCap(player, enemies, e, TAGS.bind.swordBindTime, TAGS.bind.swordBindTime, false, { capBase: TAGS.bind.swordBaseCap, anchor: null });
       } else if (player.usesChainWeapon && !e.blocked) emitTag('bodyHit', { enemy: e, damage: hit.damage, point: hit.point }); // 몸통 적중도 부가 연결 지점(확률 절반)
     }
     // 요요 투척: 벽에 부딪힘(더 큰 충격)·도착 마무리 타격 이펙트
