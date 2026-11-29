@@ -6,11 +6,11 @@
 // 이름·키·설명은 game.json 의 hudSlots, 쿨타임은 플레이어 수치에서 읽는다.
 import { GAME } from './data/index.js';
 
-const SIZE = 60, GAP = 14, BOTTOM = 22, LEFT = 16, TOUCH_CSS_SIZE = 48, HEART = 16, HEART_GAP = 4; // 하트는 슬롯 바로 아래 // 터치 기기는 방향 패드 오른쪽의 바닥 빈 공간에 놓는다
+const SIZE = 60, PC_SIZE = 48, GAP = 12, BOTTOM = 6, LEFT = 16, TOUCH_CSS_SIZE = 36, HEART = 16, HEART_GAP = 4; // 하트는 슬롯 바로 아래 // 터치 기기는 방향 패드 오른쪽의 바닥 빈 공간에 놓는다
 
 // 슬롯 위치. PC: 왼쪽 아래. 터치: 방향 패드(DOM)의 오른쪽, 패드 바닥에 맞춰 (캔버스는 화면에 맞게 줄어들므로 화면 픽셀 → 캔버스 좌표로 바꾼다)
 function layout(canvas, isTouch) {
-  let x0 = LEFT, bottom = BOTTOM, size = SIZE;
+  let x0 = LEFT, bottom = BOTTOM, size = PC_SIZE; // 하단 UI 띠(game.json uiBandHeight 80)에 슬롯 + 하트 줄이 들어가도록 PC 슬롯은 SIZE(그리기 기준 60)보다 작게
   const pad = isTouch ? document.querySelector('[data-dpad]') : null;
   const pr = pad?.getBoundingClientRect();
   if (pr && pr.width > 0) {
@@ -18,7 +18,7 @@ function layout(canvas, isTouch) {
     const k = canvas.width / cr.width;
     size = TOUCH_CSS_SIZE * k;
     x0 = (pr.right - cr.left) * k + 14 * k;
-    bottom = (cr.bottom - pr.bottom) * k + 4 * k;
+    // 세로는 PC 와 같이 하단 UI 띠 안에 둔다 (패드 높이에 맞추면 띠 위로 올라와 게임 화면을 가림)
   }
   const sc = size / SIZE; // 터치는 슬롯이 작아지므로 하트도 같은 비율로
   const heart = { x: x0, size: HEART * sc, gap: HEART_GAP * sc, y: canvas.height - bottom - HEART * sc };
