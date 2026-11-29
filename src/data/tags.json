@@ -62,7 +62,12 @@
     "boundDamageBonus": 0.15,
     "transferTargets": 2,
     "transferRange": 200,
-    "transferBindTime": 1.0
+    "transferBindTime": 1.0,
+    "tagBindTime": 1.0,
+    "tagChainTime": 3.0,
+    "swordChance": 0.2,
+    "swordBindTime": 0.5,
+    "swordBaseCap": 2
   },
   "execute": {
     "threshold": [

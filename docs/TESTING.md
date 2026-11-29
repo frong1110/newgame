@@ -301,3 +301,6 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 
 ## 회전 차지 자동 방출 (0.8.9)
 - `learnWithRequirements('cw_spin_charge')` 후 X 를 계속 누르고 틱을 돌리면 `player.charging` 이 정확히 2.5초(300틱) 뒤 꺼지고 방출 휘두르기가 시작됨(`attackTimer`>0, `chargeCooldownTimer`≈3). 1초만 누르고 놓으면 평소처럼 1초에 방출.
+
+## 구속 태그 속박 (0.8.10)
+- `?level=level1`, 결박 갈래 스킬 없이 `addAugment('knot',0)`(구속 태그 1): 사슬 무기로 끝부분 거리(약 80px)의 적을 치면 첫 적이 `bindTimer`>0 으로 묶임(태그 없으면 아무도 안 묶임). `skillTree.setWeapon('sword')` 로 검으로 바꾸고 `Math.random=()=>0` 이면 적중한 적이 0.5초 속박, `()=>0.99` 이면 안 묶임.
