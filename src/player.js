@@ -286,14 +286,14 @@ export class Player {
     this.hp = Math.min(s.maxHp, this.hp + s.healOnKill);
   }
 
-  hurt(fromDir) {
+  hurt(fromDir, damage = this.stats.hurt.damage) {
     if (this.isInvincible) return false; // 피격 무적 또는 대시 회피 중
     const H = this.stats.hurt;
     this.vx = fromDir * H.knockbackX;
     this.vy = -H.knockbackY;
     this.stunTimer = H.stunTime;
     this.invincibleTimer = H.invincibleTime;
-    this.hp = Math.max(0, this.hp - (H.damage ?? 0));
+    this.hp = Math.max(0, this.hp - (damage ?? 0));
     this.attackTimer = 0;
     this.comboTimer = 0;
     this.attackBufferTimer = 0;

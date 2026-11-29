@@ -147,5 +147,32 @@
       "cooldown": 0.4
     },
     "yoyoDraggable": false
+  },
+  "crystalRat": {
+    "width": 24,
+    "height": 18,
+    "maxHp": 40,
+    "moveSpeed": 90,
+    "gravity": 2200,
+    "maxFallSpeed": 900,
+    "knockbackDecel": 1400,
+    "stunTime": 0.3,
+    "hitFlashTime": 0.1,
+    "respawnTime": 0,
+    "thrownGravity": 700,
+    "color": "#7fd6d1",
+    "bindCooldown": 1.5,
+    "ai": {
+      "type": "exploder",
+      "aggroRange": 460,
+      "aggroDy": 70,
+      "chaseSpeed": 240,
+      "triggerRange": 52,
+      "fuseTime": 0.5,
+      "blinkInterval": 0.05,
+      "explodeRadius": 110,
+      "playerDamage": 2,
+      "enemyDamage": 40
+    }
   }
 }
