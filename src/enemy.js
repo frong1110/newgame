@@ -249,6 +249,7 @@ export class Enemy {
     this.chainTotal = this.chainTimer;
     if (this.bindTimer > 0) return; // 이미 속박 중: 속박 시간은 리셋하지 않음 (연결만 갱신)
     if (this.bindCooldown > 0) return; // 속박 내부 쿨타임 중: 연결만 갱신
+    time *= this.stats.ccTimeMul ?? 1; // 엘리트는 속박 시간이 절반 (사슬 연결 시간은 그대로)
     this.bindTimer = time;
     this.bindTotal = time;
     this.vx = 0;

@@ -368,7 +368,7 @@ export class Chain {
       } else {
         const dir = Math.sign(this.hx - cx) || p.facing;
         if (enemy.takeHit(C.pullDamage * p.chainDamage, dir, C.pullKnockbackX, C.pullKnockbackY, hitId)) this.hitstop = C.hitstop;
-        enemy.stunTimer = Math.max(enemy.stunTimer, C.pullStun);
+        enemy.stunTimer = Math.max(enemy.stunTimer, C.pullStun * (enemy.stats.ccTimeMul ?? 1)); // 엘리트는 경직 절반
         if (C.repullLock) enemy.pullLockTimer = C.repullLock;
         p.facing = dir;
       }

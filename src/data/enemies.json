@@ -196,19 +196,23 @@
       "aggroDy": 80,
       "approachSpeed": 60,
       "hookRange": 380,
-      "hookDy": 46,
-      "hookCooldown": 2.5,
-      "aimTime": 0.8,
+      "aimTime": 0.7,
       "aimLockTime": 0.3,
       "dragSpeed": 650,
       "dragStop": 58,
       "dragMaxTime": 0.7,
-      "missRecover": 0.6,
       "strikeRange": 70,
-      "strikeWindup": 0.4,
+      "strikeWindup": 0.5,
       "strikeActive": 0.14,
       "strikeReach": 70,
-      "strikeRecover": 0.9
-    }
+      "strikeRecover": 1.2,
+      "hookCooldownMin": 5,
+      "hookCooldownMax": 6,
+      "hookSpeed": 900,
+      "hookSize": 14,
+      "retractSpeed": 700
+    },
+    "ccTimeMul": 0.5,
+    "slowMul": 0.5
   }
 }
