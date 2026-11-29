@@ -104,7 +104,7 @@ export class FlailStorm {
     this.held = this.held.filter((h) => h.e.alive);
     for (const e of enemies) {
       if (this.held.length >= C.stormMaxHeld) break;
-      if (!e.alive || e.held || e.grabbable === false) continue;
+      if (!e.alive || e.held || e.grabbable === false || e.stats.heavy) continue; // 보스 본체·무거운 적(방패형)은 붙잡히지 않음
       const [ex, ey] = center(e);
       const dx = ex - cx, dy = ey - cy0;
       if ((dx / C.stormGrabReachX) ** 2 + (dy / C.stormGrabReachY) ** 2 > 1) continue;
