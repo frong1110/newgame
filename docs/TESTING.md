@@ -271,3 +271,7 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 
 ## 방패적 붙잡기·끌어모으기 제외 (0.7.9)
 - `?level=pit`, 일반 돌격형 둘 + 철갑 간수를 가까이(땅 위) 두고 `cw_flail_storm` 를 배운 뒤 C 를 길게 누르면 `player.flail.held` 에 charger 만 있음. `cw_taut` 를 배우고 셋 다 묶은 상태(`chainTimer`·`bindTimer`>0, `bindAnchor='player'`)에서 `bindPull.tryStart()` 의 `state.targets` 에 charger 둘만 있음. `stats.heavy=false` 로 바꾸면 셋 다 들어감.
+
+## 자폭형 결정 쥐 (0.7.10)
+- `?level=gallery`: `enemies.filter(e=>e.type==='crystalRat')` 2마리. 로드 직후 실시간으로 이미 터졌을 수 있으니 `pause()` 뒤 `rat.reset(); rat.alive=true` 와 플레이어 체력을 되돌려서 확인. 300px 떨어져 두면 추격 속도 ≈ 240px/s, 52px 안에서 `ai.state`='fuse' → 정확히 0.5초 뒤 사망·`player.hp` 2 감소(무적 중이면 안 깎임), 반경 110 안 다른 적은 `hp` 40 감소(반경 밖은 0), `Math.random=()=>0`+흡혈에서도 자폭으로는 회복 없음. (아군을 플레이어 옆에 두면 몸통 충돌 피해가 섞이니 주의)
+- 회귀 재생 기록은 바꾸기 전과 완전히 같아야 함(`enemy.js`·`player.js`·`combat.js` 수정).

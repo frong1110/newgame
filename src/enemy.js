@@ -7,9 +7,10 @@ import { blocksHit, onBlock, backHitMul, updateShield, drawShield } from './shie
 import { ChargerAI } from './chargerAI.js';
 import { RangedAI } from './rangedAI.js';
 import { MeleeAI } from './meleeAI.js';
+import { ExploderAI } from './exploderAI.js';
 import { updateYoyo } from './yoyo.js';
 
-const AI_TYPES = { charger: ChargerAI, ranged: RangedAI, melee: MeleeAI }; // enemies.json 의 ai.type → 행동 패턴
+const AI_TYPES = { charger: ChargerAI, ranged: RangedAI, melee: MeleeAI, exploder: ExploderAI }; // enemies.json 의 ai.type → 행동 패턴
 
 export class Enemy {
   // 묶인 적 관련 알림 (main.js 가 연결·사슬 감옥 스킬을 처리하려고 채워 넣는다)
@@ -40,6 +41,8 @@ export class Enemy {
     this.stunTimer = 0;
     const AI = AI_TYPES[this.stats.ai?.type];
     this.ai = AI ? new AI(this.stats.ai) : null; // 돌격형·원거리형 등 행동 패턴 (없으면 단순 순찰). 돌격형은 스폰·방 초기화 때마다 개체별 근접 시간을 새로 뽑음
+    this.explosion = null; // 자폭형이 터지며 남긴 폭발 정보 (combat.js 가 한 번 처리)
+    this.selfDestruct = false; // 자폭으로 죽었으면 true (처치 효과 없음)
     this.shardBurst = null; // 돌진이 끝나며 터지는 결정 파편 (별의 힘 변이, combat.js 가 처리)
     this.status = newStatus(); // 상태이상 (status.js): 화상·둔화·빙결·감전·도주
     this.boss = this.stats.boss ?? false; // 보스는 스턴·빙결 면역, 최대 체력 비례 피해 절반, 붙잡기 면역
@@ -80,6 +83,8 @@ export class Enemy {
 
     this.flashTimer -= dt;
     if (S.shield) updateShield(this, dt);
+    this.ai?.tick?.(this, dt); // 자폭형: 전조 시간은 경직 중에도 흐름
+    if (!this.alive) return;
     this.pullLockTimer -= dt;
     updateStatus(this, dt);
     if (!this.alive) return;
@@ -308,7 +313,7 @@ export class Enemy {
     this.alive = false;
     this.release();
     Enemy.hooks.onDied?.(this, wasBound);
-    Enemy.target?.onKill?.(this, wasBound); // 흡혈·포획자 증강
+    if (!this.selfDestruct) Enemy.target?.onKill?.(this, wasBound); // 흡혈·포획자 증강
     this.status = newStatus();
     this.respawnTimer = this.stats.respawnTime;
     if (wasBound) Enemy.hooks.onBoundDied?.(this); // 사슬 감옥

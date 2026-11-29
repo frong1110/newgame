@@ -73,9 +73,27 @@ function resolveShardBursts(player, enemies, effects) {
   }
 }
 
+// 자폭형이 터짐: 반경 안의 플레이어(playerDamage)와 다른 몬스터(enemyDamage, 아군 포함)에게 피해
+function resolveExplosions(player, enemies, effects, hitstop) {
+  for (const e of enemies) {
+    const b = e.explosion;
+    if (!b) continue;
+    e.explosion = null;
+    const dx = Math.max(player.x - b.x, 0, b.x - (player.x + player.w)), dy = Math.max(player.y - b.y, 0, b.y - (player.y + player.h));
+    if (Math.hypot(dx, dy) <= b.r) player.hurt(Math.sign(player.x + player.w / 2 - b.x) || 1, b.playerDamage);
+    for (const o of enemies) {
+      if (o !== e && o.alive && Math.hypot(Math.max(o.x - b.x, 0, b.x - (o.x + o.w)), Math.max(o.y - b.y, 0, b.y - (o.y + o.h))) <= b.r) o.takeShare(b.enemyDamage);
+    }
+    effects.addImpact(b.x, b.y, b.r, 6, 0.15, 0.35);
+    playSfx('tipHit');
+    hitstop.t = Math.max(hitstop.t, 0.06);
+  }
+}
+
 export function resolveCombat(player, enemies, effects, hitstop) {
   resolveSlam(player, enemies, effects, hitstop);
   resolveShardBursts(player, enemies, effects);
+  resolveExplosions(player, enemies, effects, hitstop);
   resolveBlasts(enemies, effects, hitstop);
   hitstop.t = Math.max(hitstop.t, player.flail.takeHitstop());
   // 사슬(대시·당기기)로 적을 맞힌 경우
