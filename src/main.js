@@ -40,8 +40,8 @@ const skillTree = new SkillTree(PLAYER);
 const player = new Player(world.spawn.x, world.spawn.y, skillTree.stats);
 const enemies = world.enemySpawns.map((pos) => new Enemy(pos.type, pos));
 Enemy.target = player; // 돌격형 같은 적이 쫓는 대상
-// 카메라: 세로 시야는 독방 복도 높이(game.json cameraViewHeight, 12타일)로 두고, 그 아래 띠는 하단 HUD(슬롯·하트) 자리로 비워 몹이 가려지지 않게 한다. 천장이 더 높은 방은 플레이어를 따라 위아래로 움직인다
-const cam = { x: 0, y: 0, w: canvas.width, h: GAME.cameraViewHeight };
+// 카메라: 화면 아래 uiBandHeight(80px) 띠는 하단 HUD(슬롯·하트) 자리로 비우고 선으로 구분해 몹이 가려지지 않게 한다. 세로 시야는 그 위 나머지. 시야보다 높은 방은 플레이어를 따라 위아래로 움직이고, 낮은 방은 바닥이 띠에 붙는다
+const cam = { x: 0, y: 0, w: canvas.width, h: canvas.height - GAME.uiBandHeight };
 const effects = new Effects();
 installBindHooks(player, enemies, effects);
 const projectiles = new Projectiles(); // 분동 갈래 쳐내기 대상 (P 키로 테스트 발사)
@@ -144,7 +144,7 @@ function updateCamera(dt) {
   cam.x += (targetX - cam.x) * Math.min(1, GAME.cameraFollow * dt);
   cam.y += (targetY - cam.y) * Math.min(1, GAME.cameraFollow * dt);
   cam.x = clamp(cam.x, 0, Math.max(0, world.pixelWidth - cam.w));
-  cam.y = clamp(cam.y, 0, Math.max(0, world.pixelHeight - cam.h));
+  cam.y = world.pixelHeight < cam.h ? world.pixelHeight - cam.h : clamp(cam.y, 0, world.pixelHeight - cam.h); // 낮은 방은 바닥을 시야 아래(HUD 띠 위)에 붙임
 }
 
 // ---- 그리기 ----
@@ -169,6 +169,10 @@ function render() {
   player.draw(ctx, view);
   effects.drawOver(ctx, view);
   ctx.restore();
+  ctx.fillStyle = '#0b1018'; // 하단 UI 띠: 배경 + 경계선
+  ctx.fillRect(0, cam.h, canvas.width, canvas.height - cam.h);
+  ctx.fillStyle = '#6b7f9e';
+  ctx.fillRect(0, cam.h, canvas.width, 2);
   drawHUD(ctx, canvas, { player, enemies, skillTree, room: S.room, isTouch });
   drawHudSlots(ctx, canvas, player, isTouch || S.mode !== 'play' ? null : hudMouse(), isTouch); // 창이 열려 있으면 슬롯 툴팁을 끔
 }
