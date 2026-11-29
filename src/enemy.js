@@ -8,9 +8,10 @@ import { ChargerAI } from './chargerAI.js';
 import { RangedAI } from './rangedAI.js';
 import { MeleeAI } from './meleeAI.js';
 import { ExploderAI } from './exploderAI.js';
+import { ExecutionerAI } from './executionerAI.js';
 import { updateYoyo } from './yoyo.js';
 
-const AI_TYPES = { charger: ChargerAI, ranged: RangedAI, melee: MeleeAI, exploder: ExploderAI }; // enemies.json 의 ai.type → 행동 패턴
+const AI_TYPES = { charger: ChargerAI, ranged: RangedAI, melee: MeleeAI, exploder: ExploderAI, executioner: ExecutionerAI }; // enemies.json 의 ai.type → 행동 패턴
 
 export class Enemy {
   // 묶인 적 관련 알림 (main.js 가 연결·사슬 감옥 스킬을 처리하려고 채워 넣는다)

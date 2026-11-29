@@ -12,6 +12,10 @@ import cells from './levels/cells.txt?raw';
 import pit from './levels/pit.txt?raw';
 import labor from './levels/labor.txt?raw';
 import gallery from './levels/gallery.txt?raw';
+import guards from './levels/guards.txt?raw';
+import vein from './levels/vein.txt?raw';
+import twofloor from './levels/twofloor.txt?raw';
+import exec from './levels/exec.txt?raw';
 
 export const PLAYER = player;
 export const GAME = game;
@@ -28,4 +32,8 @@ export const LEVELS = {
   pit: pit.trim().split(/\r?\n/), // 철창 통로 (돌격형·근접형·원거리형, 구덩이, 발판)
   labor: labor.trim().split(/\r?\n/), // 노역장 (돌격형·근접형 무리, 오른쪽 구역에 원거리형)
   gallery: gallery.trim().split(/\r?\n/), // 사격 회랑 (원거리형 발판 4단)
+  guards: guards.trim().split(/\r?\n/), // 경비 초소 (방패형·자폭형·돌격형)
+  vein: vein.trim().split(/\r?\n/), // 결정 광맥 (자폭형 무리)
+  twofloor: twofloor.trim().split(/\r?\n/), // 2층 감시대 (발판 2단, 원거리형)
+  exec: exec.trim().split(/\r?\n/), // 사형 집행실 (엘리트 사형집행인)
 };

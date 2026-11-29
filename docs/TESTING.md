@@ -275,3 +275,8 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 ## 자폭형 결정 쥐 (0.7.10)
 - `?level=gallery`: `enemies.filter(e=>e.type==='crystalRat')` 2마리. 로드 직후 실시간으로 이미 터졌을 수 있으니 `pause()` 뒤 `rat.reset(); rat.alive=true` 와 플레이어 체력을 되돌려서 확인. 300px 떨어져 두면 추격 속도 ≈ 240px/s, 52px 안에서 `ai.state`='fuse' → 정확히 0.5초 뒤 사망·`player.hp` 2 감소(무적 중이면 안 깎임), 반경 110 안 다른 적은 `hp` 40 감소(반경 밖은 0), `Math.random=()=>0`+흡혈에서도 자폭으로는 회복 없음. (아군을 플레이어 옆에 두면 몸통 충돌 피해가 섞이니 주의)
 - 회귀 재생 기록은 바꾸기 전과 완전히 같아야 함(`enemy.js`·`player.js`·`combat.js` 수정).
+
+## 1스테이지 방 조각 4개·엘리트·방 순서 (0.8.0)
+- 방 로드: `?level=guards|vein|twofloor|exec` 마다 적 종류·수(guards: 돌격 1·방패 2·자폭 1, vein: 자폭 8·돌격·근접·원거리 각 1, twofloor: 돌격 2·원거리 2·근접 1·방패 1, exec: 사형집행인 1·돌격 2·근접 1·원거리 2)와 문 2·상자 1. `?level=pit` 은 방패 없음(근접 1), `?level=labor` 는 자폭 3·방패 1.
+- 방 순서: `import('/src/random.js').stageRoomPlan(GAME.stageLayout.stage1)` 3000번 → 항상 `cells` 로 시작·`exec` 로 끝, 길이 5~6(전투 4~5 + 엘리트), 중복 없음, 1번째 ≤1·2~3번째 ≤2·4번째부터 ≤3 난이도.
+- 사형집행인(`?level=exec`): 300px 앞에 플레이어를 두고 틱을 돌리면 `ai.state` 가 aim → drag → windup → active → recover 로 가고 플레이어가 끌려와(약 200px 이상) `dragStop` 부근에서 멈추며 체력 1 감소. 조준 잠금 즈음 `player.dodgeTimer`>0 이면 빗나감(체력 감소 없음). 회귀 재생 기록은 바꾸기 전과 완전히 같아야 함.
