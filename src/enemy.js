@@ -3,7 +3,7 @@
 import { ENEMIES, GAME, TAGS } from './data/index.js';
 import { moveAndCollide, approach } from './physics.js';
 import { newStatus, updateStatus, speedMul, isFrozen } from './status.js';
-import { blocksHit, onBlock, updateShield, drawShield } from './shield.js';
+import { blocksHit, onBlock, backHitMul, updateShield, drawShield } from './shield.js';
 import { ChargerAI } from './chargerAI.js';
 import { RangedAI } from './rangedAI.js';
 import { MeleeAI } from './meleeAI.js';
@@ -61,6 +61,7 @@ export class Enemy {
     this.grabbable = true; // false 면 철퇴 폭풍이 붙잡지 못함 (보스 본체 등)
     this.shieldBreak = 0; // 방패형: 방패가 벗겨진 남은 시간 (shield.js)
     this.counterTimer = 0;
+    this.facingLock = 0; // 방패형: 막은 뒤 방향 고정 남은 시간
     this.blockFlash = 0;
     this.blocked = false; // 마지막 타격이 방패에 막혔는가 (결박·태그 효과를 막는 데 씀)
     this.push = null; // 정해진 x 까지 미끄러지듯 밀려나는 중이면 { x, speed, stun } (내리꽂기)
@@ -165,6 +166,8 @@ export class Enemy {
       this.dir = this.status.fleeDir; // 도주: 피해 온 반대쪽으로 빠르게
       this.ai?.interrupt();
       this.vx = this.dir * S.moveSpeed * TAGS.execute.fleeSpeedMul * speedMul(this);
+    } else if (this.facingLock > 0) {
+      this.vx = 0; // 방패형: 방향 고정 중에는 멈춰 서서 공격하지 않음
     } else if (this.ai) {
       this.vx = this.ai.update(this, dt, Enemy.target, world) * speedMul(this);
     } else {
@@ -174,7 +177,7 @@ export class Enemy {
     this.vy = Math.min(this.vy + S.gravity * dt, S.maxFallSpeed);
     moveAndCollide(this, world, dt);
 
-    if (this.stunTimer <= 0 && this.onGround && !this.ai?.holdsFacing) {
+    if (this.stunTimer <= 0 && this.onGround && !this.ai?.holdsFacing && this.facingLock <= 0) {
       if (this.hitWall || !this.groundAhead(world)) this.dir *= -1; // 벽·낭떠러지에서 돌아섬 (돌격 준비·돌진·근접 휘두르는 중에는 방향 유지)
     }
 
@@ -255,7 +258,7 @@ export class Enemy {
       if (this.hp <= 0) this.die();
       return true;
     }
-    damage *= Enemy.hooks.damageMul?.(this) ?? 1;
+    damage *= backHitMul(this, fromDir) * (Enemy.hooks.damageMul?.(this) ?? 1); // 방패형: 뒤 공격 +20%
     if (this.bindTimer > 0) damage *= 1 + (Enemy.target?.stats?.bindDamageBonus ?? 0); // 조임목 증강: 속박 중인 적에게 추가 피해
     const crit = Enemy.hooks.critChance?.(this) ?? 0; // 정전기·동상·끝맺음 증강: 조건부 치명타
     if (crit > 0 && Math.random() < crit) {

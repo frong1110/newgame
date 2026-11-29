@@ -111,8 +111,8 @@
     }
   },
   "shieldGuard": {
-    "width": 36,
-    "height": 36,
+    "width": 44,
+    "height": 46,
     "maxHp": 300,
     "moveSpeed": 30,
     "gravity": 2200,
@@ -130,7 +130,9 @@
       "counterRange": 90,
       "counterCooldown": 1.0,
       "breakTime": 4,
-      "breakStun": 0.6
+      "breakStun": 0.6,
+      "lockTime": 1.5,
+      "backDamageMul": 1.2
     },
     "ai": {
       "type": "melee",

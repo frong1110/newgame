@@ -262,3 +262,6 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 - `?level=pit` 에서 `enemies.find(e=>e.type==='shieldGuard')` 를 가만히 세우고(`ai.cfg.aggroRange=0`, `stats.moveSpeed=0`), 방패 쪽(`enemy.dir` 방향)에서 X 로 치면 피해 10 → 1, `enemy.blocked`=true, 가까우면 `player.hp` 1 감소(반격). 반대쪽(뒤)에서 치면 피해 10.
 - C 당기기: 적이 끌려오지 않고 `shieldBreak` ≈ 4(남은 시간), 이후 앞에서 쳐도 피해 10. `takeShare(40)` 은 방패와 무관하게 40.
 - 회귀 재생(`tests/regress.cjs`) 기록이 바꾸기 전과 완전히 같아야 함(공용 모듈 `enemy.js`·`chain.js`·`combat.js` 수정).
+
+## 철갑 간수 변경 (0.7.7)
+- 앞에서 막힌 직후 `enemy.facingLock` ≈ 1.5, 그 동안 `enemy.dir`·위치 그대로(`moveSpeed` 0 으로 둔 상태가 아니어도), `ai.state`='idle'. 뒤에서 치면 몸통 10 → 12(+20%). 크기 `w,h` = 44,46. (테스트 때 `ai.cfg.aggroRange=0`·`stats.moveSpeed=0` 으로 고정하지 않으면 적이 순찰·돌아서서 앞뒤가 바뀐다.)
