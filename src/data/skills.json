@@ -134,7 +134,7 @@
         {
           "id": "cw_spin_charge",
           "name": "회전 차지",
-          "description": "X 꾹: 차지·쳐내기, 놓으면 방출. 방출 사슬 길이 +40%",
+          "description": "X 꾹: 차지·쳐내기, 놓으면 방출. 방출 사슬 길이 +30%",
           "requires": [],
           "pos": [
             2,
@@ -154,14 +154,14 @@
             {
               "stat": "chainWeapon.chargeLengthMul",
               "op": "mul",
-              "value": 1.4
+              "value": 1.3
             }
           ]
         },
         {
           "id": "cw_deflect_store",
           "name": "쳐내기 축적",
-          "description": "쳐낸 투사체를 5개까지 저장, 방출 시 부채꼴 반사",
+          "description": "쳐낸 투사체를 5개까지 저장, 방출 시 전방 15° 안에 반사",
           "requires": [
             "cw_spin_charge"
           ],
