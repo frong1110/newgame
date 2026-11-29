@@ -295,3 +295,6 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 - `?level=exec`, `ai.hookCd=0` 으로 300px 앞에 플레이어를 두고 틱을 돌리면 `ai.state`: aim(≈0.7초) → hook → drag → windup(0.5초) → active → recover(1.2초). 갈고리가 날아가는 동안 `player.dodgeTimer`>0 이면 retract → idle(체력 감소 없음, 회수 중 무방비), `ai.nextCooldown()` 은 5~6. 엘리트 CC: `applyShock(e,1)`→0.5, `applyFreeze(e,2)`→1, 둔화 1스택 `speedMul`=0.85(일반 적 0.7), `bind(1)`→`bindTimer` 0.5.
 - 증강: 바람걸음은 항상 희귀(`rarity` 1), 얻으면 `dash.cooldown`=2.1(3×0.7)·후보에서 빠짐. 고유 7종도 가지면 다시 안 나옴, 전류 같은 수치형은 중복 가능. 폭풍의 눈: `tagEffects.stormTimer=4.99` 후 틱 → 낙뢰 대상 피해 30, 주변 적 15·스턴(연쇄).
 - 회귀 재생 기록은 바꾸기 전과 완전히 같아야 함.
+
+## 분동 갈래 문서 반영 (0.8.8)
+- `learnWithRequirements('cw_deflect_store')` 후 `stats.chainWeapon`: `chargeLengthMul`=1.3, `reflectFanAngle`=15, `stormHitDamage × player.chainDamage`=3. 투사체 3발을 쳐내 저장한 뒤 방출하면 `projectiles.list` 의 반사 탄 각도가 -7.5°·0°·7.5°(전체 퍼짐 15°).
