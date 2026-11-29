@@ -106,6 +106,7 @@
   "maxFrameTime": 0.25,
   "cameraFollow": 8,
   "uiBandHeight": 80,
+  "gameOverDelay": 0.8,
   "fallRespawnMargin": 200,
   "puffDuration": 0.3,
   "sparkDuration": 0.22,

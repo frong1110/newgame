@@ -21,8 +21,8 @@ import { TagEffects } from './tagEffects.js';
 import { drawHUD, drawVersion } from './hud.js';
 import { drawHudSlots, trackHudMouse } from './hudSlots.js';
 import { drawChests, drawDoorHint } from './chest.js';
-import { drawMenu, drawStageIntro } from './menuUI.js';
-import { enemiesCleared, doorsOpen, resetRun, updateIntro, updateChoice, tryOpenChest, updateRoomClear } from './run.js';
+import { drawMenu, drawStageIntro, drawGameOver } from './menuUI.js';
+import { enemiesCleared, doorsOpen, resetRun, updateIntro, updateChoice, tryOpenChest, updateRoomClear, enterGameOver, updateGameOver } from './run.js';
 import { updateMenu, updateTree } from './screens.js';
 
 const VERSION = __APP_VERSION__; // package.json 의 version (vite.config.js 에서 넣어 줌)
@@ -109,6 +109,11 @@ function update(dt) {
     return Input.endFrame();
   }
 
+  if (S.mode === 'gameover') {
+    updateGameOver(dt);
+    return Input.endFrame();
+  }
+
   // Tab: 증강·스탯 창 (플레이 중에만 열고, 열려 있으면 Tab 이나 Esc 로 닫음)
   if (Input.wasPressed('Tab') && (S.mode === 'play' || S.mode === 'status')) {
     S.mode = S.mode === 'play' ? 'status' : 'play';
@@ -144,6 +149,7 @@ function update(dt) {
   resolveCombat(player, enemies, effects, hitstop);
   tryOpenChest();
   updateRoomClear(dt);
+  if (player.hp <= 0 && S.mode === 'play') enterGameOver(); // 체력 0 = 게임 오버
 
   if (player.spawnPuff) {
     effects.addPuff(player.x + player.w / 2, player.y + player.h);
@@ -204,6 +210,7 @@ function renderOverlay() {
   canvas.style.cursor = S.mode === 'choice' && S.hoverIdx >= 0 ? 'pointer' : ''; // 카드 위에서는 손가락 커서
   if (S.mode === 'choice') drawChoicePanel(ctx, S.choices, S.selected, skillTree, S.room, S.chestChoice ? S.choiceHeading : undefined, isTouch, S.hoverIdx, hudMouse());
   else if (S.mode === 'intro') drawStageIntro(ctx, canvas, S.intro);
+  else if (S.mode === 'gameover') drawGameOver(ctx, canvas, S.gameOver, GAME.gameOverDelay, S.introEnabled);
   else if (S.mode === 'status') drawStatusPanel(ctx, player, skillTree, hudMouse());
   else if (S.mode === 'tree') drawTreePanel(ctx, skillTree, skillTree.orderedIds(S.treePage)[S.treeCursor], S.treePage);
 }

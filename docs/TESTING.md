@@ -307,3 +307,7 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 
 ## 채찍 폭풍 15°·접촉 피해 (0.8.11)
 - `learnWithRequirements('cw_spin_charge')` 후 X 꾹 + 적을 분동 반경(≈ 몸 옆 10px) 안에 두면 0.5초마다 피해 3, `cw_whip_storm` 이면 10. 채찍 폭풍에서 투사체 3발 저장 + `spinStacks=stormMaxStacks` 로 방출하면 반사 각도 -7.5°·0°·7.5°(전체 15°, `stormFanAngle`=15).
+
+## 게임 오버 (0.8.13)
+- `player.hp=0` 후 tick → `S.mode==="gameover"`, 화면에 "게임 오버". 0.8초 전 입력은 무시.
+- Enter 로 재시작: 체력 7·스킬 초기화·방 1. 메뉴 시작이면 같은 스테이지, Esc 는 스테이지 선택. K·Tab 은 열리지 않음.

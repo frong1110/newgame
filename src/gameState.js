@@ -1,7 +1,7 @@
 // 게임 전체가 공유하는 상태. main.js 가 핵심 객체(world, player 등)를 채우고,
 // run.js(스테이지·방 진행, 선택 창, 상자, 문)와 screens.js(시작 메뉴, 스킬 트리 화면)가 읽고 쓴다.
 export const S = {
-  // 게임 모드: 'status'(Tab 증강·스탯 창) | 'menu'(시작 화면·스테이지 선택) | 'intro'(스테이지 이름 배너, 그동안 정지) | 'play' | 'choice'(스킬·갈래·증강 고르기) | 'tree'(스킬 트리 보기)
+  // 게임 모드: 'status'(Tab 증강·스탯 창) | 'menu'(시작 화면·스테이지 선택) | 'gameover'(체력 0 → 게임 오버 화면, 정지) | 'intro'(스테이지 이름 배너, 그동안 정지) | 'play' | 'choice'(스킬·갈래·증강 고르기) | 'tree'(스킬 트리 보기)
   mode: 'play',
 
   // 핵심 객체 (main.js 가 만들어 채운다)
@@ -24,6 +24,7 @@ export const S = {
   stageEntry: null, // 지금 하고 있는 스테이지 (배너의 큰 제목)
   introEnabled: false, // 메뉴에서 시작한 판만 배너를 띄운다 (?level= 로 바로 시작한 판은 테스트용이라 멈추지 않음)
   intro: null, // { name, sub, t, total }
+  gameOver: null, // { t(흐른 시간), room(도달한 방 번호) }
   stagePicks: 0, // 스테이지 시작 갈래 선택이 남은 횟수 (game.json stageStartPicks)
 
   // 선택 창
