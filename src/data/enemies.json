@@ -149,8 +149,8 @@
     "yoyoDraggable": false
   },
   "crystalRat": {
-    "width": 24,
-    "height": 18,
+    "width": 21,
+    "height": 21,
     "maxHp": 40,
     "moveSpeed": 90,
     "gravity": 2200,
