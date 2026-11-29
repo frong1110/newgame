@@ -265,3 +265,6 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 
 ## 철갑 간수 변경 (0.7.7)
 - 앞에서 막힌 직후 `enemy.facingLock` ≈ 1.5, 그 동안 `enemy.dir`·위치 그대로(`moveSpeed` 0 으로 둔 상태가 아니어도), `ai.state`='idle'. 뒤에서 치면 몸통 10 → 12(+20%). 크기 `w,h` = 44,46. (테스트 때 `ai.cfg.aggroRange=0`·`stats.moveSpeed=0` 으로 고정하지 않으면 적이 순찰·돌아서서 앞뒤가 바뀐다.)
+
+## 방패적은 요요에 끌려오지 않음 (0.7.8)
+- `?level=pit`, `cw_spin_throw` 를 배우고 땅에 일반 돌격형 → 철갑 간수 앞 120/200px 에 두고(셋째는 없앰) 앞+C: `flight.dragged` 가 비어 있음(`yoyoDraggable:false`). 같은 조건에서 `stats.yoyoDraggable` 를 지우면 `dragged` 에 shieldGuard 가 들어감. 셋째 일반 적(260px)을 두면 그 적만 끌려옴.
