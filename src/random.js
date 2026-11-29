@@ -14,3 +14,17 @@ export function stageRoomOrder(list, first, rng = Math.random) {
   if (!first || !list.includes(first)) return shuffled(list, rng);
   return [first, ...shuffled(list.filter((r) => r !== first), rng)];
 }
+
+// 스테이지 한 판의 방 순서 (game.json stageLayout): 첫 방 → 난이도 곡선에 맞춘 전투 방들 → 엘리트. 설정이 없으면 위의 stageRoomOrder 와 같이 섞는다
+export function stageRoomPlan(layout, rng = Math.random) {
+  const D = layout.difficulty;
+  const count = layout.combatRooms[0] + Math.floor(rng() * (layout.combatRooms[1] - layout.combatRooms[0] + 1));
+  const plan = [layout.first];
+  while (plan.length < count) {
+    const cap = layout.curve[Math.min(plan.length, layout.curve.length - 1)];
+    const pool = Object.keys(D).filter((r) => !plan.includes(r) && D[r] <= cap);
+    if (!pool.length) break;
+    plan.push(pool[Math.floor(rng() * pool.length)]);
+  }
+  return [...plan, layout.elite];
+}

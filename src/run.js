@@ -8,7 +8,7 @@ import { overlaps } from './physics.js';
 import { playSfx } from './audio.js';
 import { hitTestChoice } from './skillUI.js';
 import { chestInReach, chestChoices } from './chest.js';
-import { stageRoomOrder } from './random.js';
+import { stageRoomOrder, stageRoomPlan } from './random.js';
 
 // ---- 적·문 상태 ----
 
@@ -17,6 +17,12 @@ export function enemiesCleared() { return S.enemies.every((e) => !e.alive); }
 export function doorsOpen() { return enemiesCleared() && S.world.chests.every((c) => c.opened); }
 
 // ---- 방 불러오기 ----
+
+// 스테이지의 방 목록: stageLayout 이 있으면 난이도 곡선에 맞춰 뽑고(마지막은 엘리트), 없으면 첫 방만 고정하고 섞음. 방 조각 스테이지가 아니면 null
+function newRoomList(id) {
+  if (!GAME.stages[id]) return null;
+  return GAME.stageLayout?.[id] ? stageRoomPlan(GAME.stageLayout[id]) : stageRoomOrder(GAME.stages[id], GAME.stageFirstRoom[id]);
+}
 
 // 맵·적을 제자리에서 바꾼다 (다른 모듈이 enemies 배열을 들고 있어서 새로 만들지 않음)
 export function loadMap(rows) {
@@ -57,7 +63,7 @@ export function startStage(i) {
   const s = GAME.stageMenu[i];
   S.stageEntry = s;
   S.introEnabled = true;
-  S.roomList = GAME.stages[s.id] ? stageRoomOrder(GAME.stages[s.id], GAME.stageFirstRoom[s.id]) : null; // 첫 방은 고정, 나머지 순서는 판마다 무작위
+  S.roomList = newRoomList(s.id); // 첫 방은 고정, 나머지 방과 순서는 판마다 무작위 (stageLayout 이 있으면 난이도 곡선에 맞춰 뽑고 마지막은 엘리트)
   S.roomIndex = 0;
   S.skillTree.reset();
   applySkills();
@@ -79,7 +85,7 @@ export function resetRun() {
   applySkills();
   S.player.hp = S.player.stats.maxHp;
   S.room = 1;
-  if (S.roomList && S.introEnabled) S.roomList = stageRoomOrder(GAME.stages[S.stageEntry.id], GAME.stageFirstRoom[S.stageEntry.id]); // 처음부터 다시: 나머지 순서를 새로 섞음
+  if (S.roomList && S.introEnabled) S.roomList = newRoomList(S.stageEntry.id); // 처음부터 다시: 방을 새로 뽑음
   S.world.chests.forEach((c) => { c.opened = false; });
   S.player.roomHeals = 0;
   S.tagEffects?.reset();

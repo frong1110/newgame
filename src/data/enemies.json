@@ -174,5 +174,41 @@
       "playerDamage": 2,
       "enemyDamage": 40
     }
+  },
+  "executioner": {
+    "width": 40,
+    "height": 52,
+    "maxHp": 600,
+    "moveSpeed": 40,
+    "gravity": 2200,
+    "maxFallSpeed": 900,
+    "knockbackDecel": 1400,
+    "stunTime": 0.15,
+    "hitFlashTime": 0.1,
+    "respawnTime": 0,
+    "thrownGravity": 700,
+    "color": "#5b3a3a",
+    "bindCooldown": 2.0,
+    "yoyoDraggable": false,
+    "ai": {
+      "type": "executioner",
+      "aggroRange": 560,
+      "aggroDy": 80,
+      "approachSpeed": 60,
+      "hookRange": 380,
+      "hookDy": 46,
+      "hookCooldown": 2.5,
+      "aimTime": 0.8,
+      "aimLockTime": 0.3,
+      "dragSpeed": 650,
+      "dragStop": 58,
+      "dragMaxTime": 0.7,
+      "missRecover": 0.6,
+      "strikeRange": 70,
+      "strikeWindup": 0.4,
+      "strikeActive": 0.14,
+      "strikeReach": 70,
+      "strikeRecover": 0.9
+    }
   }
 }

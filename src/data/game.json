@@ -1,6 +1,6 @@
 {
   "tileSize": 32,
-  "enemyChars": { "E": "dummy", "c": "charger", "a": "archer", "m": "clubGuard", "g": "shieldGuard", "r": "crystalRat" },
+  "enemyChars": { "E": "dummy", "c": "charger", "a": "archer", "m": "clubGuard", "g": "shieldGuard", "r": "crystalRat", "X": "executioner" },
   "hudSlots": [
     { "id": "attack", "name": "공격", "key": "X", "desc": "사슬을 휘두른다. 짧게 누르면 기본 공격. 회전 차지 스킬이 있으면 꾹 눌러 차징 공격." },
     { "id": "pull", "name": "당기기", "key": "C", "desc": "사슬을 던져 적을 앞으로 끌어온다. 요요 투척이 있으면 앞 + C 로 던졌다 되감고, ↑ + C 는 띄우기." },
@@ -95,9 +95,13 @@
     { "id": "bind", "name": "결박 시험장", "sub": "테스트 맵" },
     { "id": "level1", "name": "옛 시험장", "sub": "테스트 맵" }
   ],
-  "roomNames": { "cells": "독방 복도", "pit": "철창 통로", "labor": "노역장", "gallery": "사격 회랑" },
+  "roomNames": { "cells": "독방 복도", "pit": "철창 통로", "labor": "노역장", "gallery": "사격 회랑", "guards": "경비 초소", "vein": "결정 광맥", "twofloor": "2층 감시대", "exec": "사형 집행실" },
   "stageFirstRoom": { "stage1": "cells" },
-  "stages": { "stage1": ["cells", "pit", "labor", "gallery"] },
+  "stages": { "stage1": ["cells", "pit", "labor", "gallery", "guards", "vein", "twofloor", "exec"] },
+  "stageLayout": {
+    "_doc": "스테이지 한 판의 방 순서 (STAGE1_HANDOFF '한 판의 흐름'): 첫 방 고정 → 전투 방 합계 combatRooms[0]~[1]개(첫 방 포함)를 난이도 곡선(첫 방 1, 2~3번째 방 ≤2, 4번째부터 ≤3)에 맞춰 중복 없이 뽑음 → 마지막 엘리트. 방 난이도는 difficulty",
+    "stage1": { "first": "cells", "elite": "exec", "combatRooms": [4, 5], "difficulty": { "cells": 1, "pit": 2, "labor": 2, "vein": 2, "gallery": 3, "guards": 3, "twofloor": 3 }, "curve": [1, 2, 2, 3, 3] }
+  },
   "fixedStep": 0.008333333333333333,
   "maxFrameTime": 0.25,
   "cameraFollow": 8,
