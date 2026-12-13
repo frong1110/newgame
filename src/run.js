@@ -88,6 +88,7 @@ export function resetRun() {
   if (S.roomList && S.introEnabled) S.roomList = newRoomList(S.stageEntry.id); // 처음부터 다시: 방을 새로 뽑음
   S.world.chests.forEach((c) => { c.opened = false; });
   S.player.roomHeals = 0;
+  S.player.resetInertia();
   S.tagEffects?.reset();
   if (S.roomList) loadRoom(0);
   S.player.respawn(S.world.spawn.x, S.world.spawn.y);
@@ -105,6 +106,7 @@ export function resetRun() {
 
 function nextRoom() {
   S.room++;
+  S.player.resetInertia(); // 관성은 방을 옮기면 0
   // 방 조각 목록이면 다음 조각을 불러옴 (끝나면 처음으로. 스테이지 종료 연출은 아직 없음)
   if (S.roomList) loadRoom((S.roomIndex + 1) % S.roomList.length);
   else {

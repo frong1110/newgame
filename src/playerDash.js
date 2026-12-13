@@ -35,8 +35,7 @@ export class PlayerDash {
     const [dx, dy] = this.aim(ix, iy);
     if (dx !== 0) this.facing = Math.sign(dx);
     // 공격을 끊고 사용 (캔슬)
-    this.attackTimer = 0;
-    this.comboTimer = 0;
+    this.cancelAttackForMove();
     this.ghostTimer = 0;
     if (this.usesChain) {
       this.dashCharges--;

@@ -1,6 +1,8 @@
 import { Input } from './input.js';
 import { overlaps } from './physics.js';
+import { TAGS } from './data/index.js';
 import { ATTACK_KEY } from './controls.js';
+import { sumSpeedCuts, phaseRate } from './attackTiming.js';
 
 // 플레이어 주 무기: 사슬 휘두르기(콤보·끝부분·분동 조율) / 검, 특수 버튼 대상 찾기, 무기 그리기.
 // player.js 의 Player 에 메서드로 붙는다 (applyMixins). this 는 Player.
@@ -15,6 +17,15 @@ export class PlayerWeapon {
   // 사슬 데미지를 바꾸면 스킬 피해도 같은 비율로 따라가게 한다
   get chainDamage() {
     return this.stats.chainWeapon.combo[0].damage * (1 + this.stats.damageBonus); // 근력 단련 증강: 공격력 % 가산
+  }
+
+  // 직접 공격(휘두르기) 피해 배율: 관성·강화 공격 + 처형 태그 3단계(처형 후 3초 안의 다음 휘두르기 +30%) + 반동 + 바람걸음 영웅 + 근력 단련.
+  // 스킬 피해(내리찍기·요요 등)는 chainDamage 만 쓰고 이 배율은 곱하지 않는다
+  get attackDamageMul() {
+    const buffed = this.execBuffTimer > 0 || this.execBuffSwing === this.attackId;
+    const recoil = this.recoilSwing === this.attackId ? 1 + this.stats.chain.recoilBonus : 1;
+    const dashBonus = this.dashBonusSwing === this.attackId ? 1 + this.stats.dash.afterDashBonus : 1; // 바람걸음(영웅): 대시 후 첫 공격
+    return this.inertiaDamageMul * (this.burst?.damageMul ?? 1) * recoil * dashBonus * (1 + this.stats.damageBonus) * (buffed ? 1 + TAGS.execute.buffBonus : 1);
   }
 
   get usesChainWeapon() {
@@ -49,7 +60,7 @@ export class PlayerWeapon {
   // 다음 콤보 타로 넘어갈 수 있는 시점인지 (회수 동작 중 chainDelay 만큼 지난 뒤)
   get canChain() {
     const S = this.step;
-    return this.attackElapsed >= S.startup + S.active + S.chainDelay;
+    return this.attackElapsed >= S.startup + S.active + S.chainDelay * (this.burst?.chainDelayMul ?? 1);
   }
 
   // 공격 판정 영역 (판정 프레임이 아니면 null)
@@ -94,45 +105,18 @@ export class PlayerWeapon {
   }
 
   get chainLength() {
-    return this.step.length * this.weapon.lengthMultiplier * (this.swingLengthScale ?? 1);
+    return this.step.length * this.weapon.lengthMultiplier * (this.burst?.lengthMul ?? 1);
   }
 
   // 끝부분(분동) 판정 구간 길이 비율. 판정 배율(분동 조율)만큼 넓어진다
   get tipFractionEffective() {
     const W = this.weapon;
-    return Math.min(0.9, W.tipFraction * W.tipHitMultiplier);
+    return Math.min(0.9, W.tipFraction * this.tipHitMul);
   }
 
-  // 분동 조율: 앞쪽 최대 사거리 안에서 가장 가까운 적까지의 거리에 맞춰 이번 타의 사슬 길이 배율을 정한다.
-  // 사슬은 뻗어 나가며 적의 앞쪽 끝에 먼저 닿으므로, 끝부분 구간의 가운데를 '적의 앞쪽 끝 + tuneAimInset' 에 맞춘다
-  // (처음 닿는 순간 분동이 닿게). tuneStrength 만큼만 보정하고, 적이 없으면 방출 길이 배율(chargeLengthMul)만 적용
-  // 방출 사거리 +30%(chargeLengthMul)는 방출 휘두르기에만 적용된다 (기본 공격·탭 휘두르기는 원래 길이)
-  tuneSwingLength(enemies) {
-    const W = this.weapon;
-    const base = this.step.length * W.lengthMultiplier;
-    const cm = W.chargeLengthMul; // 방출 길이 배율
-    const top = base * cm; // 방출 길이의 기준 (보정 한도는 이 길이에 곱한다)
-    // 휘두르며 앞으로 내딛는 거리만큼 미리 앞에서 잰다
-    const S = this.step;
-    const lunge = S.lungeSpeed * S.lungeTime * (this.onGround ? 1 : W.airLungeMultiplier);
-    const pivotX = this.x + this.w / 2 + this.facing * (W.pivotForward + lunge);
-    const pivotY = this.y + this.h / 2;
-    const maxReach = top * W.tuneMaxLengthMul * W.arcScaleX;
-    let bestD = Infinity;
-    for (const e of enemies) {
-      if (!e.alive) continue;
-      const dx = (e.x + e.w / 2 - pivotX) * this.facing;
-      const dy = Math.abs(e.y + e.h / 2 - pivotY);
-      if (dx <= 0 || dy > W.tuneVerticalRange || dx - e.w / 2 > maxReach) continue;
-      bestD = Math.min(bestD, dx - e.w / 2 + W.tuneAimInset); // 앞쪽 끝 + 조금 안쪽
-    }
-    this.tuneTargetDistance = Number.isFinite(bestD) ? bestD : null;
-    this.swingTuned = Number.isFinite(bestD);
-    if (!this.swingTuned) return cm;
-    const tipMid = 1 - this.tipFractionEffective / 2;
-    const ideal = bestD / (W.arcScaleX * tipMid);
-    const clamped = Math.max(top * W.tuneMinLengthMul, Math.min(top * W.tuneMaxLengthMul, ideal));
-    return (top + (clamped - top) * W.tuneStrength) / base;
+  // 끝부분 판정 배율: 기본 tipHitMultiplier, 관성 강화 공격(burst)은 거대 분동만큼 더 크게
+  get tipHitMul() {
+    return this.weapon.tipHitMultiplier * (this.burst?.tipMul ?? 1);
   }
 
   // 사슬 휘두르기 궤적의 점: 플레이어 앞쪽 축을 중심으로, 가로·세로 배율을 준 타원 위
@@ -141,37 +125,13 @@ export class PlayerWeapon {
     const rad = (deg * Math.PI) / 180;
     const ox = this.x + this.w / 2 + this.facing * W.pivotForward;
     const oy = this.y + this.h / 2;
-    return [ox + this.facing * Math.cos(rad) * r * W.arcScaleX, oy + Math.sin(rad) * r * W.arcScaleY];
+    return [ox + this.facing * Math.cos(rad) * r * W.arcScaleX, oy + Math.sin(rad) * r * W.arcScaleY * (this.burst?.arcYMul ?? 1)];
   }
 
   // 이번 프레임 공격이 적 e 에 맞는지. 맞으면 피해 정보, 아니면 null
   attackHitTest(e) {
     if (!this.isAttackActive) return null;
     const S = this.step;
-    if (this.usesChainWeapon && this.swingStorm) {
-      // 채찍 폭풍 최대 스택 방출: 전방으로 넓게 퍼지는 아치(반타원). 가로 stormReachX, 세로는 좁은 stormReachY, 전부 끝부분 취급
-      const W = this.weapon;
-      const cx = this.x + this.w / 2, cy = this.y + this.h / 2;
-      const f = this.facing;
-      const farEdge = f > 0 ? e.x + e.w - cx : cx - e.x; // 적의 앞쪽 끝까지 전방 거리 (음수면 완전히 뒤)
-      if (farEdge < -W.stormBackReach) return null;
-      const fwd = Math.max(0, f > 0 ? e.x - cx : cx - (e.x + e.w));
-      const dy = Math.max(e.y - cy, 0, cy - (e.y + e.h));
-      if ((fwd / W.stormReachX) ** 2 + (dy / W.stormReachY) ** 2 > 1) return null;
-      const ex = e.x + e.w / 2;
-      return {
-        damage: (S.damage + (S.tipDamage - S.damage) * W.tipBonusMultiplier) * this.chargeDamageMul,
-        knockbackX: S.knockbackX,
-        knockbackY: S.knockbackY,
-        hitstop: S.tipHitstop,
-        tip: true,
-        max: true,
-        bind: W.tipBindTime,
-        chain: W.tipChainTime,
-        point: [ex, e.y + e.h / 2],
-        dir: f,
-      };
-    }
     if (!this.usesChainWeapon) {
       const hb = this.getAttackHitbox();
       if (!overlaps(hb, e)) return null;
@@ -185,7 +145,7 @@ export class PlayerWeapon {
     const tipFrom = reach - L * this.tipFractionEffective;
     // 끝부분은 판정 배율만큼 두껍게 (분동 조율), 몸통은 기본 두께
     const pad = W.hitThickness / 2;
-    const tipPad = pad * W.tipHitMultiplier;
+    const tipPad = pad * this.tipHitMul;
     const inBox = (px, py, p) => px >= e.x - p && px <= e.x + e.w + p && py >= e.y - p && py <= e.y + e.h + p;
     const a0 = this.prevSwingDeg ?? this.swingDeg, a1 = this.swingDeg;
     const n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / 3));
@@ -205,32 +165,31 @@ export class PlayerWeapon {
       }
     }
     if (best < 0) return null;
-    // 분동 조율로 길이를 맞춘 타는 덜 뻗어도 끝부분 (거리를 일부러 맞췄으므로)
-    const minExt = this.swingTuned ? W.tuneMinTipExtension : W.minTipExtension;
-    const tip = best >= tipFrom && reach >= L * minExt;
+    const tip = best >= tipFrom && reach >= L * W.minTipExtension;
+    const B = this.burst; // 관성 강화 공격이면 피해·경직·밀림·히트스톱 보정, 방패 벗기기
     return {
-      // 끝부분 피해 = 몸통 피해 + 추가 피해 × tipBonusMultiplier(회전 차지 리스크), 방출 휘두르기는 × chargeDamageMul. 소수 그대로
-      damage: (tip ? S.damage + (S.tipDamage - S.damage) * W.tipBonusMultiplier : S.damage) * this.chargeDamageMul,
-      knockbackX: S.knockbackX,
-      knockbackY: S.knockbackY,
-      hitstop: tip ? S.tipHitstop : S.hitstop,
+      // 끝부분 피해 = 몸통 피해 + 추가 피해 × tipBonusMultiplier, × attackDamageMul(관성·강화 공격·증강). 소수 그대로
+      damage: (tip ? S.damage + (S.tipDamage - S.damage) * W.tipBonusMultiplier : S.damage) * this.attackDamageMul,
+      knockbackX: S.knockbackX * (B?.knockMul ?? 1),
+      knockbackY: S.knockbackY * (B?.knockMul ?? 1),
+      hitstop: (tip ? S.tipHitstop : S.hitstop) * (B?.hitstopMul ?? 1),
       tip,
+      max: !!B,
+      stun: B?.stun ?? 0,
+      breakShield: !!B?.breakShield,
       bind: tip ? W.tipBindTime : 0,
       chain: tip ? W.tipChainTime : 0,
       point,
     };
   }
 
-  startAttack(step, enemies = []) {
+  // burst: 관성 강화 공격(최대 관성에서 X 길게 — inertia.js). 관성을 전부 쓰고 이번 타만 강화된다
+  startAttack(step, burst = false) {
     this.comboStep = step;
-    this.swingTuned = false;
-    // 방출 휘두르기(회전 차지를 놓은 타)만 차지량·길이 자동 보정·원형 범위가 적용된다
-    this.releaseCharge = this.pendingRelease;
-    this.pendingRelease = null;
-    this.swingStorm = this.releaseCharge != null && this.releaseMax;
-    this.releaseMax = false;
-    const tuned = this.releaseCharge != null && this.usesChainWeapon && this.weapon.tuneEnabled;
-    this.swingLengthScale = tuned ? this.tuneSwingLength(enemies) : 1;
+    this.swingBurst = burst;
+    this.burst = burst ? this.buildBurst(step) : null;
+    this.burstShockDone = false;
+    if (burst) this.inertia = 0;
     this.swingDeg = null;
     this.prevSwingDeg = null;
     this.attackTimer = this.attackDuration;
@@ -240,39 +199,56 @@ export class PlayerWeapon {
     if (this.dashBonusTimer > 0) { this.dashBonusSwing = this.attackId; this.dashBonusTimer = 0; } // 바람걸음(영웅): 대시 후 첫 공격
   }
 
-  // 공격 입력·콤보 진행
+  // 다음 공격이 콤보 몇 타인지: 콤보 유지 시간(comboWindow) 안이고 마무리 타 전이면 다음 타, 아니면 1타
+  get nextComboStep() {
+    return this.comboTimer > 0 && this.comboStep < this.weapon.combo.length - 1 ? this.comboStep + 1 : 0;
+  }
+
+  // 대시·사슬 이동이 공격을 끊을 때: 관성 연계(2단계)가 있으면 이동 뒤에도 콤보 단계를 이어 갈 수 있게 comboWindow 를 새로 준다
+  cancelAttackForMove() {
+    this.attackTimer = 0;
+    const A = this.weapon;
+    this.comboTimer = this.inertiaOn && A.linkEnabled && this.comboStep < A.combo.length - 1 ? A.comboWindow : 0;
+  }
+
+  // 준비·회수 구간 시간 단축 (0~cap). 타격 구간(active)과 히트스톱은 건드리지 않는다. 출처는 attackTiming.js 의 규칙으로 합산
+  get attackSpeedCut() {
+    return sumSpeedCuts(this.speedCutSources(), this.stats.attackSpeedCutCap);
+  }
+
+  // 공격 속도 증가 출처 목록 (각 값은 '준비·회수 시간 단축 비율'). 새 증강은 여기에 한 줄 추가
+  speedCutSources() {
+    return [
+      this.thirstTimer > 0 ? this.stats.thirstSpeed : 0, // 갈증 증강: 처형 후 3초
+      this.inertiaLinkCut, // 관성 연계 스킬: 관성이 쌓인 만큼
+      this.burst?.speedCut ?? 0, // 초과 소환 2타: 빠른 연계
+    ];
+  }
+
+  // 공격 입력·콤보 진행. X 키는 누를 때마다 1회 (꾹 눌러도 자동 반복 없음, OS 키 반복은 Input 이 무시). 다음 타는 최대 1회 예약
   updateAttack(dt, stunned, enemies = []) {
     const A = this.weapon;
     const lastStep = A.combo.length - 1;
     const wasAttacking = this.attackTimer > 0;
-    if (this.attackTimer > 0) this.attackTimer -= dt * this.attackSpeedMul;
+    // 준비·회수만 빨라지고, 실제 타격 구간은 그대로 흐른다
+    if (this.attackTimer > 0) this.attackTimer -= dt * (this.isAttackActive ? 1 : phaseRate(this.attackSpeedCut));
     if (wasAttacking && this.attackTimer <= 0) {
-      this.releaseCharge = null;
-      // 마무리 타 이후엔 콤보 초기화(꾹 누르고 있으면 1타부터 다시), 그 외에는 잠깐 이어갈 시간을 준다
+      // 마무리 타 이후엔 콤보 초기화, 그 외에는 comboWindow 동안 다음 타를 이어갈 수 있다 (입력 버퍼와 별개)
       this.comboTimer = this.comboStep < lastStep ? A.comboWindow : 0;
     } else if (this.attackTimer <= 0) {
       this.comboTimer -= dt;
     }
 
-    // 회전 차지가 있으면 탭/홀드를 먼저 가른다 (꾹 누르기는 연속 공격이 아니라 차지)
-    const charge = this.chargeOn;
-    if (charge) {
-      this.updateCharge(dt, stunned, enemies);
-      this.attackBufferTimer -= dt;
-    } else {
-      this.cancelCharge();
-      if (Input.wasPressed(ATTACK_KEY)) this.attackBufferTimer = A.inputBuffer;
-      else this.attackBufferTimer -= dt;
-    }
-    // 미리 누른 입력이 있거나, 공격 키를 꾹 누르고 있으면 계속 이어서 공격
-    const wantsAttack = this.attackBufferTimer > 0 || (!charge && Input.isDown(ATTACK_KEY));
-    if (stunned || this.dashTimer > 0 || !wantsAttack) return;
+    if (Input.wasPressed(ATTACK_KEY)) this.attackBufferTimer = A.inputBuffer;
+    else this.attackBufferTimer -= dt;
+    this.updateBurstInput(dt, stunned, enemies); // 최대 관성에서 X 길게 = 강화 공격 (inertia.js)
+    if (stunned || this.dashTimer > 0 || this.attackBufferTimer <= 0) return;
 
     if (this.attackTimer > 0) {
       // 회수 동작 중 chainDelay 가 지난 뒤 입력이 있으면 남은 회수를 끊고 다음 타로
-      if (this.canChain && this.comboStep < lastStep) this.startAttack(this.comboStep + 1, enemies);
+      if (this.canChain && this.comboStep < lastStep) this.startAttack(this.comboStep + 1);
     } else {
-      this.startAttack(this.comboTimer > 0 && this.comboStep < lastStep ? this.comboStep + 1 : 0, enemies);
+      this.startAttack(this.nextComboStep);
     }
   }
 
@@ -351,11 +327,9 @@ export class PlayerWeapon {
 
   // 사슬 휘두르기: 감긴 사슬이 채찍처럼 뻗으며 휘어지고, 끝의 분동이 궤적을 남긴다
   drawChainWhip(ctx, cam) {
-    if (this.charging) return this.drawChargeSpin(ctx, cam);
     const t = this.attackElapsed;
     if (t < 0) return;
     const S = this.step;
-    if (this.swingStorm) return this.drawStormSpin(ctx, cam, t);
     const from = S.fromAngle, to = S.toAngle;
     const sweep = Math.sign(to - from);
     const windup = from - sweep * 15;
@@ -372,8 +346,8 @@ export class PlayerWeapon {
     // 분동 궤적 (휘두르는 동안 + 회수 초반)
     const trailAlpha = t < S.startup ? 0 : recoveryT < 0 ? 0.5 : 0.5 * Math.max(0, 1 - recoveryT / (S.recovery * 0.4));
     if (trailAlpha > 0) {
-      ctx.strokeStyle = `rgba(255,255,255,${trailAlpha})`;
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = this.swingBurst ? `rgba(255,214,102,${trailAlpha * 1.4})` : `rgba(255,255,255,${trailAlpha})`; // 강화 공격은 금빛 궤적
+      ctx.lineWidth = this.swingBurst ? 8 : 5;
       ctx.lineCap = 'round';
       ctx.beginPath();
       const steps = 16;
@@ -405,41 +379,11 @@ export class PlayerWeapon {
       ctx.fillRect(bx - 2, by - 2, 4, 4);
     }
     // 분동 (분동 조율이면 weightModelScale 만큼 크게)
-    const ws = 10 * this.weapon.weightModelScale;
-    ctx.fillStyle = '#5b6573';
+    const ws = 10 * this.weapon.weightModelScale * (this.burst?.tipMul ?? 1);
+    ctx.fillStyle = this.swingBurst ? '#c9a23a' : '#5b6573';
     ctx.fillRect(x2 - ws / 2, y2 - ws / 2, ws, ws);
     ctx.strokeStyle = '#e8eef5';
     ctx.lineWidth = 1;
     ctx.strokeRect(x2 - ws / 2 + 0.5, y2 - ws / 2 + 0.5, ws - 1, ws - 1);
-  }
-
-  // 채찍 폭풍 최대: 사슬이 머리 위에서 앞쪽으로 아치를 그리며 쓸어내리는 모습과 전방 반타원 범위
-  drawStormSpin(ctx, cam, t) {
-    const S = this.step, W = this.weapon;
-    const k = Math.min(1, Math.max(0, (t - S.startup) / S.active));
-    const fade = t < S.startup ? 0.3 : t < S.startup + S.active ? 1 : Math.max(0, 1 - (t - S.startup - S.active) / S.recovery);
-    const cx = this.x + this.w / 2 - cam.x, cy = this.y + this.h / 2 - cam.y;
-    const RX = W.stormReachX, RY = W.stormReachY;
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(this.facing, 1); // 오른쪽 기준으로 그리고 바라보는 방향이면 뒤집는다
-    ctx.strokeStyle = `rgba(255,204,77,${0.5 * fade})`;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, RX, RY, 0, -Math.PI / 2, Math.PI / 2);
-    ctx.closePath();
-    ctx.stroke();
-    const a = -Math.PI / 2 + k * Math.PI; // 위 → 앞 → 아래로 쓸어내림
-    const wx = Math.cos(a) * RX, wy = Math.sin(a) * RY;
-    ctx.strokeStyle = `rgba(220,230,255,${fade})`;
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(wx, wy);
-    ctx.stroke();
-    ctx.fillStyle = '#5b6573';
-    ctx.fillRect(wx - 6, wy - 6, 12, 12);
-    ctx.restore();
   }
 }

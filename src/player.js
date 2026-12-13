@@ -1,7 +1,7 @@
 // 플레이어: 생성·리스폰, 매 프레임 업데이트(입력 → 대시/사슬/공격/이동/점프), 피격, 그리기.
 // 기능별 메서드는 다른 파일에 있고 아래 applyMixins 로 붙는다:
 //   playerWeapon.js (휘두르기·검·분동 조율·특수 대상), playerDash.js (대시·조준·잔상), playerSlam.js (내리꽂기),
-//   spinCharge.js (분동 갈래: 회전 차지·쳐내기 축적·채찍 폭풍)
+//   inertia.js (분동 갈래: 관성 축적·연계·초과 소환)
 import { PLAYER, GAME } from './data/index.js';
 import { Input } from './input.js';
 import { moveAndCollide, approach, oneWayTopUnder } from './physics.js';
@@ -11,7 +11,7 @@ import { applyMixins } from './mixin.js';
 import { PlayerWeapon } from './playerWeapon.js';
 import { PlayerDash } from './playerDash.js';
 import { PlayerSlam } from './playerSlam.js';
-import { PlayerSpin } from './spinCharge.js';
+import { PlayerInertia } from './inertia.js';
 import { FlailStorm } from './flailStorm.js';
 
 export class Player {
@@ -25,6 +25,8 @@ export class Player {
     this.attackId = 0; // 공격할 때마다 증가. 적이 같은 공격에 중복으로 맞지 않게 하는 용도
     this.chain = new Chain('chain', 'dashCooldownTimer'); // 대시 트리의 사슬 스킬
     this.pullChain = new Chain('pullChain', 'specialCooldownTimer'); // 사슬 무기 특수 버튼: 당기기
+    this.inertia = 0; // 분동 갈래 관성 (방을 옮기면 0. 낙사 리스폰·피격에는 유지)
+    this.inertiaGainId = -1; // 관성을 쌓은 마지막 공격 id (공격당 1회)
     this.flail = new FlailStorm(); // 투척 3단계 철퇴 폭풍 (당기기 길게 누르기)
     this.respawn(x, y);
   }
@@ -57,23 +59,15 @@ export class Player {
     this.slamImpact = null; // 분동이 땅에 닿는 순간 main.js 가 가져가 처리하는 충격파 정보
     this.slamWeight = null; // 내리꽂는 분동 위치 [x, y]
     this.slamCount = 0;
-    this.swingLengthScale = 1; // 이번 타의 사슬 길이 배율 (분동 조율로 바뀜)
     this.swingDeg = null; // 이번 프레임 휘두르기 각도 (사슬 판정용)
     this.prevSwingDeg = null;
-    this.swingStorm = false; // 이번 휘두르기가 원형 범위인지 (최대 스택 방출)
-    this.charging = false; // 회전 차지 중 (공격 키를 꾹 누름)
-    this.tapPending = false; // 공격 키를 눌렀고 탭인지 홀드인지 가리는 중
-    this.chargeHold = 0;
-    this.chargeLevel = 0; // 차지량 0~1
-    this.pendingRelease = null; // 방출 휘두르기를 시작할 때 startAttack 에 넘기는 차지량
-    this.releaseCharge = null; // 이번 휘두르기가 방출 타라면 그때의 차지량 (아니면 null)
-    this.releaseMax = false;
+    this.swingBurst = false; // 이번 휘두르기가 관성 강화 공격인지 (inertia.js)
+    this.burst = null; // 강화 공격 수치 (buildBurst)
+    this.burstShockDone = false;
+    this.inertiaHold = null; // 최대 관성에서 X 를 새로 누른 뒤 길게 누름을 재는 중 { t, attackId }
     this.execBuffTimer = 0; // 처형 태그 3단계: 다음 공격 강화 남은 시간
     this.thirstTimer = 0; // 갈증 증강: 처형 후 공격 속도 증가 남은 시간
     this.execBuffSwing = -1; // 강화가 적용 중인 휘두르기 id
-    this.storeCharges = 0; // 쳐내기 축적 충전 수 (쳐낸 투사체 + 적 접촉). 방출 피해에 반영
-    this.releaseStore = 0;
-    this.chargeCooldownTimer = 0; // 차징 공격을 쓴 뒤 다음 차징까지 (chainWeapon.chargeCooldown). 쿨타임 중에는 기본 공격
     this.hunterTimer = 0; // 천장 사냥꾼(이동 갈래 3단계): 사슬 이동 뒤 착지 충격파가 남아 있는 시간
     this.dashCharges = 1; // 사슬 대시 충전 수 (chain.charges 까지, chain.rechargeTime 마다 1개 충전)
     this.dashChargeMax = 1;
@@ -82,12 +76,6 @@ export class Player {
     this.dashBonusSwing = -1;
     this.recoilTimer = 0; // 반동(이동 갈래 2단계): 사슬 이동 직후 첫 공격 강화 남은 시간
     this.recoilSwing = -1; // 강화가 적용 중인 휘두르기 id
-    this.storedShots = 0; // 쳐내기 축적: 분동에 저장된 투사체 수
-    this.spinStacks = 0; // 채찍 폭풍 회전 스택
-    this.spinStackTimer = 0; // 스택이 사라지기까지 남은 시간
-    this.spinAngle = 0;
-    this.spinHitCd = new Map(); // 회전 중 같은 적을 연달아 맞히지 않게
-    this.spinHitSeq = 0;
     this.dashCooldownTimer = 0;
     this.dodgeTimer = 0; // 대시 무적 (대시 직후 약간 더 유지)
     this.airDashesUsed = 0;
@@ -105,7 +93,6 @@ export class Player {
     this.dodgeTimer -= dt;
     this.recoilTimer -= dt;
     this.dashBonusTimer -= dt;
-    this.chargeCooldownTimer -= dt;
     this.hunterTimer -= dt;
     this.updateDashCharges(dt);
     this.dashCooldownTimer -= dt;
@@ -120,8 +107,7 @@ export class Player {
     if (DASH_KEYS.some((k) => Input.wasPressed(k)) && !stunned) {
       if (this.chain.hooked) {
         // 사슬을 걸어 둔 상태에서 다시 누르면 발동 (공격 캔슬)
-        this.attackTimer = 0;
-        this.comboTimer = 0;
+        this.cancelAttackForMove();
         this.chain.trigger(this);
       } else if (this.canDash(stunned)) this.useDash(inputDir, inputY);
     }
@@ -161,7 +147,6 @@ export class Player {
     }
     if (this.slamState) this.updateSlam(dt, world);
     if (this.isDashing) {
-      this.interruptCharge(); // 대시 중에는 공격 갱신을 건너뛰므로 여기서 차징을 끊는다
       if (this.dashTimer > 0) this.updateDash(dt, world);
       // 대시 중 눌린 점프·공격은 버퍼에 남겨서 대시가 끝나면 이어지게
       if (Input.wasPressed('Space')) this.jumpBufferTimer = C.jumpBuffer;
@@ -184,7 +169,7 @@ export class Player {
     // --- 좌우 이동 ---
     const dir = inputDir;
     if (dir !== 0 && !attacking) this.facing = dir; // 공격 중에는 방향 고정
-    const maxSpeed = C.moveSpeed * (this.charging ? this.weapon.chargeMoveMultiplier : attacking && this.onGround ? this.weapon.moveSpeedMultiplier : 1);
+    const maxSpeed = C.moveSpeed * (attacking && this.onGround ? this.weapon.moveSpeedMultiplier : 1);
     const accel = this.onGround ? C.groundAccel : C.airAccel;
     const decel = this.onGround ? C.groundDecel : C.airDecel;
     if (stunned) {
@@ -297,7 +282,6 @@ export class Player {
     this.attackTimer = 0;
     this.comboTimer = 0;
     this.attackBufferTimer = 0;
-    this.interruptCharge();
     this.dashTimer = 0;
     this.chain.cancel();
     this.pullChain.cancel();
@@ -354,4 +338,4 @@ export class Player {
   }
 }
 
-applyMixins(Player, PlayerWeapon, PlayerDash, PlayerSlam, PlayerSpin);
+applyMixins(Player, PlayerWeapon, PlayerDash, PlayerSlam, PlayerInertia);

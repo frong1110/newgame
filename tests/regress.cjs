@@ -17,14 +17,14 @@ const BASE_URL = process.env.BASE_URL || 'http://localhost:5173/?level=level1';
     window.snap = (label) => {
       const pl = G.player;
       trace.push([label, r(pl.x), r(pl.y), r(pl.vx), r(pl.vy), pl.facing, pl.onGround, r(pl.attackTimer), pl.comboStep, pl.attackId, r(pl.dashTimer), pl.chain.phase, pl.pullChain.phase, pl.slamState, r(pl.swingLengthScale ?? 1), r(pl.stunTimer), r(pl.invincibleTimer), r(pl.dodgeTimer), G.room, G.mode, r(G.hitstop),
-        G.enemies.map(e => [e.alive, r(e.x), r(e.y), r(e.hp), r(Math.max(0, e.bindTimer)), e.bindAnchor ? (e.bindAnchor === 'player' ? 'P' : 'pt') : null, e.flight && e.flight.kind, e.held, !!e.push, !!e.pull, r(e.stunTimer)])]);
+        G.enemies.map(e => [e.alive, r(e.x), r(e.y), r(e.hp), r(Math.max(0, e.bindTimer)), e.bindAnchor ? (e.bindAnchor === 'player' ? 'P' : 'pt') : null, e.flight && e.flight.kind, e.held, !!e.push, !!e.pull, r(e.stunTimer)]), ...(pl.inertia || pl.swingBurst ? [pl.inertia, pl.swingBurst] : [])]);
     };
     window.run = (n, label) => { for (let i = 0; i < n; i++) { G.tick(1); if (i % 3 === 0) snap(label); } };
     window.key = (code, down) => down ? G.Input.pressVirtual(code) : G.Input.releaseVirtual(code);
     window.tap = (code, label, after = 1) => { key(code, true); run(1, label); key(code, false); run(after, label); };
     window.setup = (skills, px, py, enemies) => {
       G.skillTree.reset(); skills.forEach(id => G.skillTree.learnWithRequirements(id)); G.player.stats = G.skillTree.stats;
-      const pl = G.player; pl.respawn(G.world.spawn.x, G.world.spawn.y); pl.x = px; pl.y = py; pl.vx = pl.vy = 0; pl.facing = 1;
+      const pl = G.player; pl.respawn(G.world.spawn.x, G.world.spawn.y); pl.resetInertia(); pl.x = px; pl.y = py; pl.vx = pl.vy = 0; pl.facing = 1;
       G.enemies.forEach((e, i) => { e.reset(); const s = enemies[i]; if (s) { e.x = s[0]; e.y = s[1]; e.stunTimer = s[2] ?? 0; } else { e.x = 3000; e.y = 0; } });
       run(3, 'settle');
     };
@@ -33,12 +33,18 @@ const BASE_URL = process.env.BASE_URL || 'http://localhost:5173/?level=level1';
   // A. 이동·점프·콤보·대시
   await sc('A', () => { setup([], 68, 450, []);
     key('ArrowRight', true); run(40, 'walk'); tap('Space', 'jump', 20); tap('Space', 'djump', 30); key('ArrowRight', false); run(60, 'land');
-    key('KeyX', true); run(130, 'holdX'); key('KeyX', false); run(30, 'x-end');
+    for (let i = 0; i < 5; i++) tap('KeyX', 'xtap' + i, 12); // X 는 누를 때마다 1회 (콤보 연계)
+    key('KeyX', true); run(130, 'holdX'); key('KeyX', false); run(30, 'x-end'); // 꾹 눌러도 자동 반복 없음
     tap('ShiftLeft', 'dash', 40); key('ArrowLeft', true); tap('ShiftLeft', 'dashL', 40); key('ArrowLeft', false); run(30, 'end'); });
-  // B. 회전 차지 (탭 / 홀드 후 방출) / 쳐내기 축적
-  await sc('B', () => { for (const gap of [40, 85, 130]) { setup(['cw_spin_charge'], 1460, 450, [[1484 + gap, 452, 99]]); key('KeyX', true); run(40, 'charge' + gap); key('KeyX', false); run(60, 'tune' + gap); }
-    setup(['cw_spin_charge'], 1460, 450, [[1569, 452, 99]]); tap('KeyX', 'tap', 60);
-    setup(['cw_deflect_store'], 1460, 450, [[1760, 452, 99]]); key('KeyX', true); run(15, 'spin'); window.__game.projectiles.spawn(1560, 460, -300, 0); run(60, 'deflect'); key('KeyX', false); run(60, 'fan'); });
+  // B. 관성 (축적 / 최대 관성에서 X 탭·홀드 = 강화 공격 / 연계 단축 / 초과 소환 3타). 관성이 있을 때만 기록 행 끝에 [관성, 강화 여부]가 붙음
+  await sc('B', () => { const P = () => window.__game.player;
+    setup(['cw_inertia'], 1460, 450, [[1524, 452, 99]]); for (let i = 0; i < 4; i++) tap('KeyX', 'inertia' + i, 14); run(40, 'inertia-end');
+    setup(['cw_inertia'], 1460, 450, [[1524, 452, 99]]); P().inertia = 5; tap('KeyX', 'maxtap', 40); tap('KeyX', 'maxtap2', 40);
+    setup(['cw_inertia'], 1460, 450, [[1524, 452, 99]]); P().inertia = 5; key('KeyX', true); run(15, 'bhold'); key('KeyX', false); run(60, 'burst');
+    setup(['cw_inertia'], 1460, 450, [[1524, 452, 99]]); key('KeyX', true); P().inertia = 5; run(40, 'nolate'); key('KeyX', false); run(40, 'nolate-end');
+    setup(['cw_inertia_link'], 1460, 450, [[1524, 452, 99]]); P().inertia = 5; for (let i = 0; i < 3; i++) tap('KeyX', 'link' + i, 6); run(40, 'link-end');
+    setup(['cw_overdrive'], 1460, 450, [[1524, 452, 99], [1560, 452, 99]]); P().inertia = 5; key('KeyX', true); run(60, 'od1'); key('KeyX', false); run(40, 'od1-end');
+    setup(['cw_overdrive'], 1460, 450, [[1540, 452, 99]]); P().inertia = 5; for (let i = 0; i < 2; i++) tap('KeyX', 'odpre' + i, 14); P().inertia = 5; key('KeyX', true); run(60, 'od3'); key('KeyX', false); run(50, 'od3-end'); });
   // C. 당기기·투척·띄우기·내리찍기·폭풍
   await sc('C', () => {
     setup([], 1500, 450, [[1680, 452, 0.4]]); tap('KeyC', 'pull', 80);
