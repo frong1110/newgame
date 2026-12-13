@@ -24,10 +24,11 @@ function fmt(kind, v) {
   return `${round(v)}`;
 }
 
-// 조건 있는 줄(when): 사슬 대시일 때만, 회전 차지가 있을 때만
+// 조건 있는 줄(when): 사슬 대시일 때만, 관성 스킬이 있을 때만
 function visible(row, stats) {
   if (row.when === 'chain') return stats.dash.mode === 'chain';
-  if (row.when === 'charge') return stats.chainWeapon.chargeEnabled;
+  if (row.when === 'inertia') return stats.chainWeapon.inertiaEnabled;
+  if (row.when === 'link') return stats.chainWeapon.linkEnabled;
   return true;
 }
 

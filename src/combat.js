@@ -8,6 +8,7 @@ import { playSfx } from './audio.js';
 import { bindWithCap } from './bindChains.js';
 import { emitTag, tagStage } from './tags.js';
 import { TAGS } from './data/index.js';
+import { shieldCfg, breakShield } from './shield.js';
 
 // 내리꽂기: 몸쪽 ~ 분동이 떨어진 지점(left~right), 위로 height 안의 적에게 큰 피해
 function resolveSlam(player, enemies, effects, hitstop) {
@@ -93,6 +94,7 @@ function resolveExplosions(player, enemies, effects, hitstop) {
 
 export function resolveCombat(player, enemies, effects, hitstop) {
   resolveSlam(player, enemies, effects, hitstop);
+  player.resolveBurstShock(enemies, effects); // 초과 소환 3타 지면 충격파
   resolveShardBursts(player, enemies, effects);
   resolveExplosions(player, enemies, effects, hitstop);
   resolveBlasts(enemies, effects, hitstop);
@@ -108,6 +110,9 @@ export function resolveCombat(player, enemies, effects, hitstop) {
     const hit = player.attackHitTest(e);
     if (hit && e.takeHit(hit.damage, hit.dir ?? player.facing, hit.knockbackX, hit.knockbackY, player.attackId)) {
       hitstop.t = hit.hitstop;
+      player.gainInertia(hit.tip, e); // 분동 갈래: 직접 적중으로 관성 축적 (막힌 타격·강화 공격은 안 쌓임)
+      if (hit.stun > 0 && !e.blocked && !e.ai?.armored) e.stunTimer = Math.max(e.stunTimer, hit.stun); // 초과 소환 1타: 강한 경직
+      if (hit.breakShield && shieldCfg(e)) breakShield(e); // 초과 소환 3타: 방패 벗기기 (끌어오지는 않음)
       if (player.execBuffTimer > 0) {
         player.execBuffSwing = player.attackId; // 처형 3단계: 이번 휘두르기 전체가 강화, 다음 휘두르기부터는 소모됨
         player.execBuffTimer = 0;
@@ -121,7 +126,7 @@ export function resolveCombat(player, enemies, effects, hitstop) {
         playSfx('tipHit');
         if (hit.bind > 0) bindWithCap(player, enemies, e, hit.bind, hit.chain); // 감기: 캐릭터와 사슬로 이어 묶음 (동시에 bindMaxTargets 명까지)
         else if (player.usesChainWeapon && tagStage(player, 'bind') >= 0) bindWithCap(player, enemies, e, TAGS.bind.tagBindTime, TAGS.bind.tagChainTime, false, { capBase: 0 }); // 구속 태그: 결박 갈래가 없어도 끝부분 적중 시 상한(태그 보너스)만큼 묶임
-        // 태그 효과 연결 지점: 휘두르기 끝부분 적중(채찍 폭풍 최대 스택 방출은 releaseHit)
+        // 태그 효과 연결 지점: 휘두르기 끝부분 적중(관성 강화 공격은 releaseHit)
         if (player.usesChainWeapon) emitTag(hit.max ? 'releaseHit' : 'tipHit', { enemy: e, damage: hit.damage, point: hit.point });
       } else if (!player.usesChainWeapon && !e.blocked && tagStage(player, 'bind') >= 0 && Math.random() < TAGS.bind.swordChance) {
         // 구속 태그, 사슬이 아닌 무기: 적중 시 20% 로 0.5초 속박 (기본 상한 2명, 사슬 없이 제자리에 묶임)

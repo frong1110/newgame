@@ -2,7 +2,7 @@
   "tileSize": 32,
   "enemyChars": { "E": "dummy", "c": "charger", "a": "archer", "m": "clubGuard", "g": "shieldGuard", "r": "crystalRat", "X": "executioner" },
   "hudSlots": [
-    { "id": "attack", "name": "공격", "key": "X", "desc": "사슬을 휘두른다. 짧게 누르면 기본 공격. 회전 차지 스킬이 있으면 꾹 눌러 차징 공격." },
+    { "id": "attack", "name": "공격", "key": "X", "desc": "사슬을 휘두른다. 누를 때마다 1회(3타 콤보). 관성 스킬이 있으면 관성이 최대일 때 X 길게 = 강화 공격." },
     { "id": "pull", "name": "당기기", "key": "C", "desc": "사슬을 던져 적을 앞으로 끌어온다. 요요 투척이 있으면 앞 + C 로 던졌다 되감고, ↑ + C 는 띄우기." },
     { "id": "dash", "name": "대시", "key": "Shift", "desc": "짧게 돌진한다(무적). 사슬 대시 스킬이 있으면 사슬을 걸어 날아간다." }
   ],
@@ -18,7 +18,8 @@
     {"label": "사슬 대시 충전 수", "path": "chain.charges", "fmt": "num", "when": "chain"},
     {"label": "대시 후 첫 공격 강화", "path": "dash.afterDashBonus", "fmt": "pct", "hideZero": true},
     {"label": "당기기 재사용 대기", "path": "pullChain.cooldown", "fmt": "sec"},
-    {"label": "차징 공격 재사용 대기", "path": "chainWeapon.chargeCooldown", "fmt": "sec", "when": "charge"},
+    {"label": "관성 1당 직접 공격 피해", "path": "chainWeapon.inertiaDamage", "fmt": "pct", "when": "inertia"},
+    {"label": "관성 연계 최대 시간 단축", "path": "chainWeapon.linkMaxCut", "fmt": "pct", "when": "link"},
     {"label": "처치 시 체력 회복", "path": "healOnKill", "fmt": "num", "hideZero": true},
     {"label": "처치 시 회복 확률", "path": "healChance", "fmt": "pct", "hideZero": true},
     {"label": "방당 회복 횟수 상한", "path": "healRoomCap", "fmt": "num", "hideZero": true},

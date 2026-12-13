@@ -1,6 +1,6 @@
 // 하단 HUD 슬롯 (설계안 '하단 HUD'): 화면 왼쪽 아래에 공격(X) · 당기기(C) · 대시(Shift) 3칸.
 // 칸마다 아이콘, 오른쪽 아래 키, 재사용 대기 중에는 어두운 부채꼴과 남은 초, 마우스를 올리면 툴팁(이름·키·설명·쿨타임).
-//   공격: 짧게 누르면 기본 공격(쿨타임 없음). 회전 차지 스킬이 있으면 차징 공격을 쓴 뒤 chargeCooldown 동안 슬롯에 쿨타임, 차지 중엔 칸 아래에 게이지
+//   공격(관성 칸 표시로 바뀜, 아래 stateOf): 누를 때마다 기본 공격 1회(쿨타임 없음), 관성 스킬이 있으면 칸 아래에 관성 칸(최대 5).
 //   당기기: pullChain.cooldown. 대시: 사슬 대시면 충전 수 배지(왼쪽 위)와, 충전이 0일 때만 부채꼴·숫자
 // 슬롯 바로 아래에 체력 하트 줄(최대 체력 칸 수, 남은 체력만큼 빨강)
 // 이름·키·설명은 game.json 의 hudSlots, 쿨타임은 플레이어 수치에서 읽는다.
@@ -52,13 +52,13 @@ function drawHearts(ctx, heart, player) {
 function stateOf(id, p) {
   const W = p.weapon;
   if (id === 'attack') {
-    const cdOn = p.usesChainWeapon && p.chargeOn && W.chargeCooldown > 0;
+    const on = p.inertiaOn;
     return {
-      cd: cdOn ? Math.max(0, p.chargeCooldownTimer) : 0,
-      total: cdOn ? W.chargeCooldown : 0,
-      gauge: p.charging ? p.chargeLevel : null,
-      active: p.attackTimer > 0 || p.charging,
-      extra: cdOn ? `쿨타임: 기본 공격 없음 / 차징 공격 ${W.chargeCooldown}초` : '쿨타임: 없음',
+      cd: 0,
+      total: 0,
+      pips: on ? { n: p.inertia, max: W.inertiaMax } : null, // 관성 칸 (최대면 X 길게 = 강화 공격)
+      active: p.attackTimer > 0,
+      extra: on ? `쿨타임: 없음 · 관성 ${p.inertia}/${W.inertiaMax}${p.inertiaMaxed ? ' (X 길게 = 강화 공격)' : ''}` : '쿨타임: 없음',
     };
   }
   if (id === 'pull') {
@@ -193,12 +193,13 @@ export function drawHudSlots(ctx, canvas, player, mouse, isTouch = false) {
       ctx.textAlign = 'center';
       ctx.fillText(String(st.badge), x + 11, y + 14);
     }
-    // 차징 게이지 (칸 아래)
-    if (st.gauge != null) {
-      ctx.fillStyle = 'rgba(255,255,255,0.25)';
-      ctx.fillRect(x, y + SIZE + 4, SIZE, 5);
-      ctx.fillStyle = '#ffcc4d';
-      ctx.fillRect(x, y + SIZE + 4, SIZE * st.gauge, 5);
+    // 관성 칸 (칸 아래): 쌓인 만큼 금색, 최대면 밝게
+    if (st.pips) {
+      const { n, max } = st.pips, g = 2, w = (SIZE - g * (max - 1)) / max;
+      for (let i = 0; i < max; i++) {
+        ctx.fillStyle = i < n ? (n >= max ? '#ffe9a0' : '#ffcc4d') : 'rgba(255,255,255,0.25)';
+        ctx.fillRect(x + i * (w + g), y + SIZE + 4, w, 5);
+      }
     }
     ctx.textAlign = 'left';
     ctx.restore();
