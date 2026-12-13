@@ -162,6 +162,22 @@
     "inertiaGainTip": 2,
     "inertiaDamage": 0.05,
     "burstHoldTime": 0.2,
+    "air": {
+      "enabled": true, "hangGravityMul": 0.3,
+      "finisher": {
+        "name": "공중 내려찍기", "startup": 0.14, "active": 0.6, "recovery": 0.3, "chainDelay": 0.3,
+        "fromAngle": -120, "toAngle": 40, "length": 125, "lungeSpeed": 0, "lungeTime": 0,
+        "damage": 14, "tipDamage": 26, "knockbackX": 240, "knockbackY": 200, "hitstop": 0.06, "tipHitstop": 0.1,
+        "diveSpeed": 900, "diveMoveSpeed": 90, "spinTime": 0.18,
+        "shockDamage": 2, "shockRadius": 100, "shockHeight": 40
+      }
+    },
+    "teleStrike": {
+      "enabled": true, "window": 0.6,
+      "name": "전방 강타", "startup": 0.05, "active": 0.08, "recovery": 0.16, "chainDelay": 0.08,
+      "fromAngle": -8, "toAngle": 6, "length": 150, "lungeSpeed": 0, "lungeTime": 0,
+      "damage": 11, "tipDamage": 22, "knockbackX": 110, "knockbackY": 40, "hitstop": 0.05, "tipHitstop": 0.09, "stun": 0.35
+    },
     "burst": { "damageMul": 2.0, "lengthMul": 1.1, "tipMul": 1.2, "knockMul": 1.5, "hitstopMul": 1.3, "stun": 0.25 },
     "linkEnabled": false,
     "linkMaxCut": 0.2,

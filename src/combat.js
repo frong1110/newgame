@@ -94,7 +94,8 @@ function resolveExplosions(player, enemies, effects, hitstop) {
 
 export function resolveCombat(player, enemies, effects, hitstop) {
   resolveSlam(player, enemies, effects, hitstop);
-  player.resolveBurstShock(enemies, effects); // 초과 소환 3타 지면 충격파
+  player.resolveBurstShock(enemies, effects);
+  player.resolveAirLanding(enemies, effects); // 공중 3타 착지 충격파 (airMoves.js)
   resolveShardBursts(player, enemies, effects);
   resolveExplosions(player, enemies, effects, hitstop);
   resolveBlasts(enemies, effects, hitstop);

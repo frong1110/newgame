@@ -8,6 +8,7 @@ export class PlayerSlam {
   onChainArrive(chain) {
     const C = this.stats.chain;
     if (chain === this.chain && this.stats.dash.afterDashBonus > 0) this.dashBonusTimer = this.stats.dash.afterDashWindow; // 바람걸음(영웅): 사슬 대시 도착 후
+    if (chain === this.chain) this.openTeleStrike(); // 순간이동 전용 공격 (airMoves.js)
     if (chain === this.chain && C.slamAfterZip) this.slamReadyTimer = this.stats.slam.readyTime;
     if (chain === this.chain && C.hunterEnabled) this.hunterTimer = C.hunterWindow; // 천장 사냥꾼: 이후 착지 때 범위 공격
     if (chain === this.chain && C.recoilEnabled) {
