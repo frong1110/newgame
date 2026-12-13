@@ -33,7 +33,7 @@ export class PlayerWeapon {
   }
 
   get step() {
-    return this.weapon.combo[this.comboStep];
+    return this.altStep ?? this.weapon.combo[this.comboStep];
   }
 
   get attackDuration() {
@@ -175,7 +175,7 @@ export class PlayerWeapon {
       hitstop: (tip ? S.tipHitstop : S.hitstop) * (B?.hitstopMul ?? 1),
       tip,
       max: !!B,
-      stun: B?.stun ?? 0,
+      stun: B?.stun ?? S.stun ?? 0,
       breakShield: !!B?.breakShield,
       bind: tip ? W.tipBindTime : 0,
       chain: tip ? W.tipChainTime : 0,
@@ -185,6 +185,7 @@ export class PlayerWeapon {
 
   // burst: 관성 강화 공격(최대 관성에서 X 길게 — inertia.js). 관성을 전부 쓰고 이번 타만 강화된다
   startAttack(step, burst = false) {
+    step = this.pickSpecialStep(step, burst); // 공중 마무리·순간이동 전방 강타 (airMoves.js)
     this.comboStep = step;
     this.swingBurst = burst;
     this.burst = burst ? this.buildBurst(step) : null;
@@ -254,7 +255,7 @@ export class PlayerWeapon {
 
   // 특수 버튼 사슬을 쓸 수 있는 상태인지 (대기시간은 따로 본다: 내리찍기는 대기시간 무시)
   canUseSpecialChain(stunned) {
-    return !stunned && this.usesChainWeapon && !this.isDashing && !this.pullChain.active && !this.chain.locksPlayer && !this.flail.active;
+    return !stunned && !this.airDive && this.usesChainWeapon && !this.isDashing && !this.pullChain.active && !this.chain.locksPlayer && !this.flail.active;
   }
 
   // 사거리 안에서 가장 가까운 공중 상태 적 (내리찍기 대상)

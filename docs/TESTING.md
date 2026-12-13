@@ -322,3 +322,8 @@ node tests/compare.cjs /tmp/base.json /tmp/after.json
 - `?level=guards`: 방패 적을 정면에 두고 일반 타 → `e.blocked` 이고 관성 증가 없음. `cw_overdrive` + 관성 5 + `comboStep=1`,`comboTimer=0.4` 로 홀드 → 3타 강화, `e.shieldBreak`≈4초, 방패 적 위치는 그대로(당기지 않음).
 - 속도 상한: `cw_overdrive` + 관성 5 + `thirstTimer=3`,`stats.thirstSpeed=0.5` → `player.attackSpeedCut` = 0.4.
 - 피격·`respawn` 뒤 `inertia` 유지, `resetRun()`·방 이동 뒤 0.
+
+## 공중 3타·순간이동 전방 강타 (0.9.1)
+- 공중에서 X: 1·2타 중 `airGravityMul` 0.3(체공), 3타는 `airDive` 상태 + `altStep` '공중 내려찍기'. 하강 중 Shift/C/Space 는 무시, vy 가 `diveSpeed` 로 고정, `airSpinAngle` 0→1 바퀴, 착지하면 `landShock` 처리 후 회수 구간
+- 땅에서의 3타는 기존 그대로(`airDive` 없음). 사슬 대시(`dash_chain`) 도착 후 `teleTimer`≈0.6 안 X → `altStep` '전방 강타', `comboStep` 0 이라 다음 X 는 2타
+- 회귀 재생(`tests/regress.cjs`)은 변경 전후 완전히 같아야 함(공중 공격·순간이동 장면이 없음)

@@ -11,6 +11,7 @@ import { applyMixins } from './mixin.js';
 import { PlayerWeapon } from './playerWeapon.js';
 import { PlayerDash } from './playerDash.js';
 import { PlayerSlam } from './playerSlam.js';
+import { PlayerAir } from './airMoves.js';
 import { PlayerInertia } from './inertia.js';
 import { FlailStorm } from './flailStorm.js';
 
@@ -74,6 +75,10 @@ export class Player {
     this.dashChargeTimer = 0;
     this.dashBonusTimer = 0; // 바람걸음(영웅): 대시 후 첫 공격 강화 남은 시간
     this.dashBonusSwing = -1;
+    this.teleTimer = 0; // 순간이동 직후 전방 강타 가능 시간 (airMoves.js)
+    this.airDive = null; // 공중 3타(내려찍기) 하강 상태
+    this.altStep = null; // 콤보 대신 쓰는 전용 공격 수치
+    this.landShock = false;
     this.recoilTimer = 0; // 반동(이동 갈래 2단계): 사슬 이동 직후 첫 공격 강화 남은 시간
     this.recoilSwing = -1; // 강화가 적용 중인 휘두르기 id
     this.dashCooldownTimer = 0;
@@ -92,6 +97,7 @@ export class Player {
     this.invincibleTimer -= dt;
     this.dodgeTimer -= dt;
     this.recoilTimer -= dt;
+    this.teleTimer -= dt;
     this.dashBonusTimer -= dt;
     this.hunterTimer -= dt;
     this.updateDashCharges(dt);
@@ -105,7 +111,9 @@ export class Player {
     const inputDir = stunned ? 0 : (Input.isDown('ArrowRight') ? 1 : 0) - (Input.isDown('ArrowLeft') ? 1 : 0);
     const inputY = stunned ? 0 : (Input.isDown('ArrowDown') ? 1 : 0) - (Input.isDown('ArrowUp') ? 1 : 0);
     if (DASH_KEYS.some((k) => Input.wasPressed(k)) && !stunned) {
-      if (this.chain.hooked) {
+      if (this.airDive) {
+        // 공중 마무리 하강 중에는 순간이동(대시·사슬 이동) 취소 불가
+      } else if (this.chain.hooked) {
         // 사슬을 걸어 둔 상태에서 다시 누르면 발동 (공격 캔슬)
         this.cancelAttackForMove();
         this.chain.trigger(this);
@@ -200,7 +208,7 @@ export class Player {
     else if (Input.wasPressed('Space')) this.jumpBufferTimer = C.jumpBuffer;
     else this.jumpBufferTimer -= dt;
 
-    if (this.jumpBufferTimer > 0 && !stunned) {
+    if (this.jumpBufferTimer > 0 && !stunned && !this.airDive) {
       const canGroundJump = this.coyoteTimer > 0 && this.jumpsUsed === 0;
       const canAirJump = !canGroundJump && this.jumpsUsed < C.maxJumps;
       if (canGroundJump) {
@@ -223,9 +231,11 @@ export class Player {
     if (Input.wasReleased('Space') && this.vy < 0 && !stunned) this.vy *= C.jumpCut;
 
     // --- 중력 + 충돌 ---
-    this.vy = Math.min(this.vy + C.gravity * dt, C.maxFallSpeed);
+    this.vy = Math.min(this.vy + C.gravity * this.airGravityMul * dt, C.maxFallSpeed);
+    this.applyAirDive(dir); // 공중 마무리: 하강 속도·위치 조정 제한
     const wasOnGround = this.onGround;
     moveAndCollide(this, world, dt);
+    this.checkAirLanding();
     if (this.onGround && !wasOnGround) {
       this.squash = C.landSquash;
       if (this.hunterTimer > 0) this.hunterLanding(); // 천장 사냥꾼: 사슬 이동 뒤 착지하면 범위 공격
@@ -314,6 +324,8 @@ export class Player {
     const px = this.x + this.w / 2 - cam.x;
     const py = this.y + this.h - cam.y; // 발 기준
 
+    const spin = this.airSpinAngle; // 공중 마무리: 몸 전체가 앞으로 한 바퀴
+    if (spin) { ctx.save(); ctx.translate(px, py - h / 2); ctx.rotate(spin); ctx.translate(-px, -(py - h / 2)); }
     if (this.usesChainWeapon) this.drawChainWhip(ctx, cam);
     else this.drawSword(ctx, px, py - h / 2);
 
@@ -335,7 +347,8 @@ export class Player {
     const eyeX = px + this.facing * w * 0.18;
     ctx.fillRect(eyeX - 2, py - h * 0.72, 4, 6);
     ctx.fillRect(eyeX + this.facing * 7 - 2, py - h * 0.72, 4, 6);
+    if (spin) ctx.restore();
   }
 }
 
-applyMixins(Player, PlayerWeapon, PlayerDash, PlayerSlam, PlayerInertia);
+applyMixins(Player, PlayerWeapon, PlayerDash, PlayerSlam, PlayerInertia, PlayerAir);
